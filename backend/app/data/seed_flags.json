@@ -1,0 +1,50 @@
+[
+  {
+    "flag_id": "flag-al-mobitel-01",
+    "service_id": "al-certificate-attestation",
+    "department": "Department of Examinations / Foreign Ministry",
+    "issue_type": "carrier_locked",
+    "target_value": "011-2784208 / Receipt Back Numbers",
+    "description": "Numbers printed on the back of Exam Dept attestation receipts fail from Dialog/Hutch and only work via Mobitel or go unanswered.",
+    "reporter_language": "en",
+    "created_at": "2026-11-28T10:15:00+05:30",
+    "upvotes": 68,
+    "status": "verified_by_citizens"
+  },
+  {
+    "flag_id": "flag-mfa-qr-02",
+    "service_id": "al-certificate-attestation",
+    "department": "Ministry of Foreign Affairs — Consular Division",
+    "issue_type": "hidden_qr",
+    "target_value": "Appointment QR Code on Suhurupaya 16th Floor Wall",
+    "description": "Citizens arriving with Exam Dept receipts are told they need an MFA appointment whose QR code is only shown on the building wall, wasting 1-2 travel days.",
+    "reporter_language": "en",
+    "created_at": "2026-11-29T14:20:00+05:30",
+    "upvotes": 77,
+    "status": "verified_by_citizens"
+  },
+  {
+    "flag_id": "flag-1919-hotline-03",
+    "service_id": "al-certificate-attestation",
+    "department": "1919 Government Information Centre",
+    "issue_type": "wrong_hotline_info",
+    "target_value": "1919 Hotline Advice",
+    "description": "1919 tells callers to go to Foreign Ministry Battaramulla without warning about the mandatory prior eChannelling/MFA appointment or how to reach dead receipt numbers.",
+    "reporter_language": "en",
+    "created_at": "2026-11-30T09:05:00+05:30",
+    "upvotes": 41,
+    "status": "verified_by_citizens"
+  },
+  {
+    "flag_id": "flag-mfa-port90-04",
+    "service_id": "al-certificate-attestation",
+    "department": "Ministry of Foreign Affairs",
+    "issue_type": "broken_link",
+    "target_value": "http://consular.mfa.gov.lk:90/register/register",
+    "description": "Authentication portal uses unencrypted HTTP on port 90, causing timeouts on office/campus Wi-Fi.",
+    "reporter_language": "en",
+    "created_at": "2026-12-01T11:30:00+05:30",
+    "upvotes": 52,
+    "status": "verified_by_citizens"
+  }
+]
