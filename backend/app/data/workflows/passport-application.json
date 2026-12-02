@@ -1,0 +1,144 @@
+{
+  "service_id": "passport-application",
+  "title": "Sri Lankan Passport (New / Renewal)",
+  "title_si": "ශ්‍රී ලංකා විදේශ ගමන් බලපත්‍රය (නව / අලුත් කිරීම)",
+  "title_ta": "இலங்கை கடவுச்சீட்டு (புதியது / புதுப்பித்தல்)",
+  "category": "Travel & Identity",
+  "summary": "Application & renewal of Sri Lankan All-Countries Passport via Department of Immigration & Emigration.",
+  "keywords": [
+    "passport",
+    "immigration",
+    "battaramulla",
+    "one day",
+    "renewal",
+    "ගමන් බලපත්‍ර",
+    "கடவுச்சீட்டு"
+  ],
+  "triage_question": "Are you applying at the Battaramulla Head Office or a Regional Office (Kandy, Matara, Kurunegala, Jaffna, Vavuniya)?",
+  "branches": [
+    {
+      "branch_id": "passport-standard",
+      "label": "Passport Application (Online Appointment + Biometric Photo Studio)",
+      "description": "Standard verified workflow for Normal or One-Day passport service.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Get Authorized Studio Biometric Photo Slip",
+          "department": "Authorized Photo Studio",
+          "location": "Any Immigration-authorized digital photo studio islandwide",
+          "maps_query": "Immigration authorized photo studio near me Sri Lanka",
+          "estimated_time": "15 mins",
+          "fee_lkr": "LKR 800 – 1,500",
+          "required_documents": [
+            "NIC (to link photo receipt ID)"
+          ],
+          "instructions": "Do NOT bring regular printed studio photos. You must visit an Immigration-authorized studio which uploads your photo digitally and gives you a printed Photo Acknowledgement Receipt.",
+          "appointment_required": false,
+          "appointment_url": null,
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": [
+            "trap-passport-photo"
+          ]
+        },
+        {
+          "step_number": 2,
+          "title": "Book Mandatory Online Appointment",
+          "department": "Department of Immigration & Emigration",
+          "location": "Online — appointment.immigration.gov.lk / eservices.immigration.gov.lk",
+          "maps_query": "Department of Immigration and Emigration Suhurupaya Battaramulla",
+          "estimated_time": "10 mins online",
+          "fee_lkr": "Normal: LKR 10,000 · One-Day: LKR 20,000 (verify latest tariff at portal)",
+          "required_documents": [
+            "NIC Number",
+            "Photo Studio Receipt Number",
+            "Mobile Number"
+          ],
+          "instructions": "Book your slot at appointment.immigration.gov.lk (especially mandatory for regional offices: Kandy, Matara, Kurunegala, Jaffna, Vavuniya) or submit via eservices.immigration.gov.lk.",
+          "appointment_required": true,
+          "appointment_url": "https://appointment.immigration.gov.lk",
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": [
+            "trap-passport-slots"
+          ]
+        },
+        {
+          "step_number": 3,
+          "title": "Submit Documents & Biometrics at Immigration Office",
+          "department": "Department of Immigration & Emigration",
+          "location": "Suhurupaya, Battaramulla OR Selected Regional Office",
+          "maps_query": "Department of Immigration and Emigration Battaramulla",
+          "estimated_time": "2 – 5 hours",
+          "fee_lkr": "Paid at counter (Normal / One-Day)",
+          "required_documents": [
+            "Completed Form K-35A",
+            "Original Birth Certificate + photocopy",
+            "Original NIC + photocopy",
+            "Authorized Studio Photo Receipt",
+            "Current/Old Passport (if renewing)",
+            "Appointment confirmation printout/SMS"
+          ],
+          "instructions": "Arrive 30 mins early with originals and photocopies sorted in order.",
+          "appointment_required": true,
+          "appointment_url": "https://www.immigration.gov.lk",
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "Immigration Main Portal",
+          "url": "https://www.immigration.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        },
+        {
+          "label": "Regional Appointment Portal",
+          "url": "https://appointment.immigration.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        },
+        {
+          "label": "Online Passport e-Services",
+          "url": "https://eservices.immigration.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": [
+        {
+          "id": "trap-passport-photo",
+          "severity": "high",
+          "title": "Ordinary Passport Photos Are Rejected",
+          "description": "Physical photos without the authorized studio electronic upload slip are rejected at the counter.",
+          "workaround": "Ask the studio explicitly: 'Are you registered with the Immigration e-photo system?' before paying.",
+          "verified_citizens": 112,
+          "department": "Department of Immigration & Emigration"
+        },
+        {
+          "id": "trap-passport-slots",
+          "severity": "medium",
+          "title": "Regional Office Walk-Ins Turned Away",
+          "description": "Regional offices require appointment.immigration.gov.lk confirmation slots.",
+          "workaround": "Book early morning or check slots at midnight when cancellations refresh.",
+          "verified_citizens": 48,
+          "department": "Department of Immigration & Emigration"
+        }
+      ]
+    }
+  ],
+  "last_verified": "2026-12-01",
+  "source_urls": [
+    "https://www.immigration.gov.lk",
+    "https://appointment.immigration.gov.lk",
+    "https://eservices.immigration.gov.lk"
+  ]
+}
