@@ -146,3 +146,67 @@ async def stream_ralahami_chat(
             yield format_sse("citation", {"title": src, "url": src})
         yield format_sse("done", {"final_state": final_state})
         return
+
+    # 2. Open-World Grounded Synthesis for ANY Sri Lankan workload
+    yield format_sse("thinking_step", {"step": "Researching all Sri Lankan .gov.lk portals for this workload...", "status": "running"})
+    # Surface any community-validated responses matching this open-world topic too
+    open_validated = store.list_validated_responses(query=guard.sanitized_text)
+    plan, citations = await synthesize_open_world_workload(guard.sanitized_text, lang)
+
+    if plan:
+        yield format_sse("thinking_step", {"step": f"Synthesized grounded GenUI plan for: {plan.service_title}", "status": "done"})
+        widgets = dynamic_plan_to_genui_widgets(plan)
+        if open_validated:
+            top_val = open_validated[0]
+            widgets.insert(
+                0,
+                ValidatedGuidanceBannerPayload(
+                    guidance_id=top_val.guidance_id,
+                    service_id=top_val.service_id,
+                    topic_title=top_val.topic_title,
+                    response_summary=top_val.response_summary,
+                    helpful_count=top_val.helpful_count,
+                    needs_update_count=top_val.needs_update_count,
+                    last_validated_at=top_val.last_validated_at,
+                    citizen_tips=top_val.citizen_tips,
+                ).model_dump(),
+            )
+        final_state = RalahamiState.ALERT.value if plan.traps else RalahamiState.READY.value
+
+        yield format_sse(
+            "persona_state",
+            {
+                "state": final_state,
+                "caption": f"Researched .gov.lk for {plan.service_title} — your interactive plan is ready!",
+            },
+        )
+        for widget in widgets:
+            yield format_sse("genui_widget", widget)
+            await asyncio.sleep(0.03)
+        async for chunk in _stream_words(plan.ralahami_intro):
+            yield chunk
+        for cit in citations:
+            yield format_sse("citation", cit)
+        yield format_sse("done", {"final_state": final_state})
+        return
+
+    # 3. Honest Offline Open-World Scaffold
+    yield format_sse("thinking_step", {"step": "Built universal civic verification workflow (offline mode)", "status": "done"})
+    reply_text, widgets = build_offline_open_world_scaffold(guard.sanitized_text, lang)
+
+    yield format_sse(
+        "persona_state",
+        {
+            "state": RalahamiState.READY.value,
+            "caption": "Prepared your universal .gov.lk verification checklist — check the links below!",
+        },
+    )
+    for widget in widgets:
+        yield format_sse("genui_widget", widget)
+        await asyncio.sleep(0.03)
+    async for chunk in _stream_words(reply_text):
+        yield chunk
+    yield format_sse("done", {"final_state": RalahamiState.READY.value})
+
+
+__all__ = ["stream_ralahami_chat", "analyze_receipt_image"]
