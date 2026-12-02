@@ -302,3 +302,157 @@ def dynamic_plan_to_genui_widgets(plan: DynamicCivicPlan) -> list[dict]:
         FollowUpSuggestionsPayload(
             suggestions=plan.follow_up_questions[:4]
             or [
+                "Can I do any part of this online?",
+                "What documents do I need from my Grama Niladhari?",
+                "Translate this checklist to Sinhala / Tamil",
+            ]
+        ).model_dump()
+    )
+    return widgets
+
+
+def build_offline_open_world_scaffold(query: str, lang: LanguageCode) -> tuple[str, list[dict]]:
+    """Honest universal civic verification workflow when live Gemini Search is offline."""
+    clean_q = query.strip()
+    slug = re.sub(r"[^a-z0-9]+", "-", clean_q.lower()).strip("-")[:32] or "custom-gov-service"
+
+    steps = [
+        ProcessStep(
+            step_number=1,
+            title="Check Official Portal & GIC Procedure Index",
+            department="Government Information Centre (GIC) / gov.lk",
+            location="Online — gic.gov.lk & gov.lk (Before visiting any office!)",
+            maps_query=f"{clean_q} Sri Lanka government office",
+            estimated_time="5–10 mins online",
+            fee_lkr="Verify exact statutory fee on official portal",
+            required_documents=[
+                "Original National Identity Card (NIC) + 2 clear photocopies",
+                "Original Birth Certificate (keep handy for identity/civil requests)",
+                "Any prior receipts, reference numbers, or letters received",
+            ],
+            instructions=(
+                f"To look up '{clean_q}' safely without risking wrong fees or dead phone numbers: "
+                "first search GIC (gic.gov.lk) or gov.lk for the exact responsible Ministry/Department, "
+                "and check whether your Grama Niladhari or Divisional Secretariat must endorse your form BEFORE traveling to Colombo."
+            ),
+            appointment_required=False,
+            appointment_url=f"https://www.google.com/search?q={clean_q.replace(' ', '+')}+site%3Agov.lk",
+        ),
+        ProcessStep(
+            step_number=2,
+            title="Verify Appointment & Local Endorsement Rules",
+            department="Divisional Secretariat / Responsible Department",
+            location="Your local Divisional Secretariat OR relevant Ministry counter",
+            maps_query="Divisional Secretariat Office near me Sri Lanka",
+            estimated_time="Confirm before travel",
+            fee_lkr="Check counter tariff",
+            required_documents=[
+                "Completed application form (downloadable from .gov.lk)",
+                "Grama Niladhari endorsement (required for most residency/civil/permit filings)",
+            ],
+            instructions=(
+                "Many Sri Lankan departments (Immigration, DRP, Foreign Ministry, NTMI, DMT) turn away walk-ins "
+                "or reject forms missing a Grama Niladhari / Divisional Secretariat stamp. Confirm appointment requirements first."
+            ),
+            appointment_required=True,
+            appointment_url="https://www.gic.gov.lk/",
+        ),
+    ]
+
+    widgets = [
+        TrapAlertPayload(
+            service_id=slug,
+            traps=[
+                TrapWarning(
+                    id="open-world-key-notice",
+                    severity="medium",
+                    title="Enable Live Gemini Grounding for Specific Department Steps",
+                    description=(
+                        f"'{clean_q}' is outside the 6 pre-audited offline workflows, and live Gemini API Search "
+                        "is currently inactive (no GEMINI_API_KEY configured on the server)."
+                    ),
+                    workaround=(
+                        "Add your free Google AI Studio GEMINI_API_KEY in backend/.env so Ralahami can search "
+                        ".gov.lk live and synthesize exact steps, fees, and traps for ANY Sri Lankan workload — "
+                        "or use the direct site:.gov.lk search & GIC checklist below right now."
+                    ),
+                    verified_citizens=0,
+                    department="Ralahami Open-World Grounding",
+                )
+            ],
+        ).model_dump(),
+        JourneyPlannerPayload(
+            service_id=slug,
+            service_title=f"Civic Guide: {clean_q[:60]}",
+            branch_label="Universal Sri Lankan Civic Verification Workflow",
+            total_estimated_time="Verify portal first (saves 1–2 wasted trips)",
+            estimated_cost="Check official .gov.lk tariff",
+            steps=steps,
+            last_verified="Open-World Scaffold",
+        ).model_dump(),
+        TimeAndReviewsPayload(
+            service_id=slug,
+            total_door_to_door="Check online first (10 mins) · Physical counter varies (1–4 hrs)",
+            recommended_arrival="8:00 AM – 8:30 AM (check Google Reviews & token cutoffs first)",
+            time_blocks=[
+                TimeBlockItem(phase="1. Online .gov.lk & GIC Check", duration="10 mins", percent=25, tip="Verify if online e-service exists"),
+                TimeBlockItem(phase="2. GN / Divisional Secretariat Prep", duration="30–90 mins", percent=35, tip="Get local seal if required"),
+                TimeBlockItem(phase="3. Department Counter & Wait", duration="1–3 hrs", percent=40, tip="Arrive before 8:30 AM"),
+            ],
+            reviews=[
+                GoogleReviewInsight(
+                    place_name=f"{clean_q[:45]} — Sri Lanka Gov Office Reviews",
+                    maps_reviews_url=f"https://www.google.com/maps/search/?api=1&query={clean_q.replace(' ', '+')}+Sri+Lanka+office",
+                    typical_wait="Check Google Maps 'Popular Times' & recent reviews before leaving",
+                    best_time_to_go="8:00 AM – 8:30 AM on Tue–Thu (Mondays & Fridays are heaviest)",
+                    review_takeaways=[
+                        "Check recent Google Maps reviews for hidden token cutoff times before 1:00 PM.",
+                    ],
+                )
+            ],
+        ).model_dump(),
+        OfficialLinksPayload(
+            service_id=slug,
+            department="Sri Lanka e-Government Gateway",
+            contacts=[
+                OfficialContact(
+                    label="Search .gov.lk directly for this workload",
+                    url=f"https://www.google.com/search?q={clean_q.replace(' ', '+')}+site%3Agov.lk",
+                    status=HealthStatus.ONLINE,
+                ),
+                OfficialContact(
+                    label="Government Information Centre (GIC)",
+                    url="https://www.gic.gov.lk/",
+                    phone="1919",
+                    carrier_note="Ask 1919 specifically: 'Do I need an online appointment or Grama Niladhari letter before going?'",
+                    status=HealthStatus.ONLINE,
+                ),
+            ],
+        ).model_dump(),
+        FollowUpSuggestionsPayload(
+            suggestions=[
+                "Do I need a Grama Niladhari letter for this?",
+                "What if 1919 gives me incomplete info?",
+                "Scan a photo of my form or letter instead",
+            ]
+        ).model_dump(),
+    ]
+
+    if lang == LanguageCode.SI:
+        reply = (
+            f"හරි, **\"{clean_q}\"** ගැන මම පියවර සැකැස්මක් පහතින් දැම්මා. "
+            "සජීවී .gov.lk තොරතුරු සෙවුම (Gemini API key) සක්‍රීය කළ විට ඕනෑම අමාත්‍යාංශ වැඩකට අදාළ සම්පූර්ණ විස්තර ස්වයංක්‍රීයව ලබාගත හැක."
+        )
+    elif lang == LanguageCode.TA:
+        reply = (
+            f"**\"{clean_q}\"** சேவைக்கான வழிகாட்டியை கீழே கொடுத்துள்ளேன். "
+            "நேரடி .gov.lk தேடலுக்கு GEMINI_API_KEY இணைக்கப்பட்டால் எந்தவொரு அரசு சேவைக்கும் துல்லியமான படிகளைப் பெறலாம்."
+        )
+    else:
+        reply = (
+            f"Let's tackle **\"{clean_q}\"** carefully without guessing. "
+            "Right now live Gemini `.gov.lk` search isn't active on the server (`GEMINI_API_KEY` not set), so I won't invent fake fees or numbers — "
+            "instead, I built a universal pre-travel verification plan, direct `site:.gov.lk` lookup, and core document checklist below."
+        )
+    return reply, widgets
+
