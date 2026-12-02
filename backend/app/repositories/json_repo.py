@@ -215,3 +215,69 @@ class LocalJsonTransparencyRepository:
                 return r
         return None
 
+    # ---- Suspicious / Inconsistent / Needs-Change Feedback Reports ----
+
+    def list_change_reports(self, service_id: str | None = None) -> list[ChangeReportRecord]:
+        raw = self._read_json(self._reports_file, [])
+        records = [ChangeReportRecord(**item) for item in raw]
+        if service_id:
+            records = [r for r in records if r.service_id == service_id]
+        return sorted(records, key=lambda r: (r.upvotes, r.created_at), reverse=True)
+
+    def add_change_report(self, payload: ChangeReportCreate) -> ChangeReportRecord:
+        clean_title, _ = redact_personal_pii(payload.topic_title)
+        clean_details, _ = redact_personal_pii(payload.details)
+        clean_change = (
+            redact_personal_pii(payload.suggested_change)[0]
+            if payload.suggested_change
+            else None
+        )
+
+        reports = self.list_change_reports()
+        record = ChangeReportRecord(
+            service_id=payload.service_id,
+            topic_title=clean_title,
+            report_type=payload.report_type,
+            details=clean_details,
+            suggested_change=clean_change,
+            guidance_id=payload.guidance_id,
+            reporter_language=payload.reporter_language,
+            report_id=f"rep-{uuid.uuid4().hex[:8]}",
+            upvotes=1,
+            status="open",
+            created_at=datetime.now(timezone.utc).isoformat(),
+        )
+        reports.insert(0, record)
+        self._write_json(self._reports_file, [r.model_dump() for r in reports])
+
+        # Also increment needs_update_count if linked to a validated guidance item
+        if payload.guidance_id:
+            validated = self.list_validated_responses()
+            for v in validated:
+                if v.guidance_id == payload.guidance_id:
+                    v.needs_update_count += 1
+                    self._write_json(self._validated_file, [item.model_dump() for item in validated])
+                    break
+
+        return record
+
+    def upvote_change_report(self, report_id: str) -> ChangeReportRecord | None:
+        reports = self.list_change_reports()
+        for r in reports:
+            if r.report_id == report_id:
+                r.upvotes += 1
+                self._write_json(self._reports_file, [item.model_dump() for item in reports])
+                return r
+        return None
+
+    def update_change_report_status(
+        self, report_id: str, status: str
+    ) -> ChangeReportRecord | None:
+        reports = self.list_change_reports()
+        for r in reports:
+            if r.report_id == report_id:
+                r.status = status
+                self._write_json(self._reports_file, [item.model_dump() for item in reports])
+                return r
+        return None
+
