@@ -1,0 +1,81 @@
+{
+  "service_id": "police-clearance",
+  "title": "Police Clearance Certificate",
+  "title_si": "පොලිස් නිෂ්කාශන වාර්තාව",
+  "title_ta": "பொலிஸ் நற்சான்றிதழ்",
+  "category": "Legal & Migration",
+  "summary": "Apply online via Sri Lanka Police e-Services for employment, visa, or university requirements.",
+  "keywords": [
+    "police",
+    "clearance",
+    "criminal",
+    "background",
+    "පොලිස්",
+    "பொலிஸ்"
+  ],
+  "triage_question": null,
+  "branches": [
+    {
+      "branch_id": "police-online",
+      "label": "Online Police Clearance Portal",
+      "description": "Submit online and track local police station verification.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Submit Online Clearance Request",
+          "department": "Sri Lanka Police — Clearance Branch",
+          "location": "Online — eservices.police.lk/ClearanceCertificate/home.action",
+          "maps_query": "Police Headquarters Colombo Sri Lanka",
+          "estimated_time": "20 mins online · 2–4 weeks processing",
+          "fee_lkr": "LKR 1,000 – 1,500",
+          "required_documents": [
+            "NIC (front & back scans)",
+            "Passport bio page scan",
+            "Past 5 years residential addresses + Grama Niladhari divisions"
+          ],
+          "instructions": "Fill every previous address carefully; missing a previous GN division delays OIC verification.",
+          "appointment_required": false,
+          "appointment_url": "https://eservices.police.lk/ClearanceCertificate/home.action",
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "Police Clearance Portal",
+          "url": "https://eservices.police.lk/ClearanceCertificate/home.action",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        },
+        {
+          "label": "Sri Lanka Police Main Site",
+          "url": "https://www.police.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": [
+        {
+          "id": "trap-police-gn",
+          "severity": "medium",
+          "title": "Local Police Station OIC Delay",
+          "description": "Even though the application is online, your local police station must verify your address before HQ issues it.",
+          "workaround": "Save your Reference Number and politely follow up with your local police station's Clearance Officer after 5 working days.",
+          "verified_citizens": 39,
+          "department": "Sri Lanka Police"
+        }
+      ]
+    }
+  ],
+  "last_verified": "2026-12-01",
+  "source_urls": [
+    "https://eservices.police.lk/ClearanceCertificate/home.action",
+    "https://www.police.lk"
+  ]
+}
