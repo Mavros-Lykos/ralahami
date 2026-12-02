@@ -1,0 +1,114 @@
+{
+  "service_id": "driving-license",
+  "title": "Driving License (New / Renewal) + NTMI Medical",
+  "title_si": "රියදුරු බලපත්‍රය සහ වෛද්‍ය සහතිකය (NTMI)",
+  "title_ta": "சாரதி அனுமதிப்பத்திரம் மற்றும் மருத்துவ சான்றிதழ்",
+  "category": "Transport & Licensing",
+  "summary": "Book NTMI medical clearance first, then apply/renew at Department of Motor Traffic (DMT Werahera or district office).",
+  "keywords": [
+    "driving",
+    "license",
+    "licence",
+    "dmt",
+    "werahera",
+    "ntmi",
+    "medical",
+    "රියදුරු",
+    "சாரதி"
+  ],
+  "triage_question": null,
+  "branches": [
+    {
+      "branch_id": "dl-standard",
+      "label": "NTMI Medical + DMT License Flow",
+      "description": "Two separate systems: NTMI handles your medical fitness; DMT handles the license.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Book NTMI Medical Examination Appointment",
+          "department": "National Transport Medical Institute (NTMI)",
+          "location": "Nugegoda HQ or nearest NTMI branch — book via appointment.ntmi.lk",
+          "maps_query": "National Transport Medical Institute Nugegoda",
+          "estimated_time": "1–2 hours on appointment day",
+          "fee_lkr": "~LKR 1,200 – 1,500",
+          "required_documents": [
+            "Original NIC",
+            "Old Driving License (if renewing)",
+            "Glasses (if worn)"
+          ],
+          "instructions": "Book your medical slot at appointment.ntmi.lk BEFORE visiting NTMI. Avoid unbooked morning queues.",
+          "appointment_required": true,
+          "appointment_url": "https://appointment.ntmi.lk",
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": []
+        },
+        {
+          "step_number": 2,
+          "title": "Submit Application at DMT (Werahera / District Office)",
+          "department": "Department of Motor Traffic (DMT)",
+          "location": "Werahera, Boralesgamuwa OR District DMT Office",
+          "maps_query": "Department of Motor Traffic Werahera Sri Lanka",
+          "estimated_time": "2–4 hours",
+          "fee_lkr": "Normal/One-day tariff at counter (~LKR 2,200 – 4,000)",
+          "required_documents": [
+            "NTMI Medical Certificate (valid within 6 months)",
+            "Original NIC + photocopy",
+            "Original Birth Certificate (for new licenses)",
+            "Existing Driving License (for renewals)"
+          ],
+          "instructions": "Verify if your DMT district office requires a separate DMT appointment slot on motortraffic.gov.lk.",
+          "appointment_required": true,
+          "appointment_url": "https://www.motortraffic.gov.lk",
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "NTMI Medical Appointment Portal",
+          "url": "https://appointment.ntmi.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        },
+        {
+          "label": "Department of Motor Traffic",
+          "url": "https://www.motortraffic.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        },
+        {
+          "label": "e-Revenue License Portal",
+          "url": "https://erl2.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": [
+        {
+          "id": "trap-ntmi-first",
+          "severity": "high",
+          "title": "Do Not Visit DMT Without a Valid NTMI Medical Certificate",
+          "description": "Private doctor medicals are NOT accepted — only NTMI certificates work for DMT driving licenses.",
+          "workaround": "Book appointment.ntmi.lk first; take the NTMI slip directly to DMT.",
+          "verified_citizens": 85,
+          "department": "DMT / NTMI"
+        }
+      ]
+    }
+  ],
+  "last_verified": "2026-12-01",
+  "source_urls": [
+    "https://www.motortraffic.gov.lk",
+    "https://appointment.ntmi.lk",
+    "https://erl2.gov.lk"
+  ]
+}
