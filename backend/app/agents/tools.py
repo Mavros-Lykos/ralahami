@@ -58,3 +58,167 @@ def get_citizen_flags_for_service(service_id: str) -> list[dict]:
     flags = store.list_flags(service_id=service_id)
     return [f.model_dump() for f in flags]
 
+
+def build_genui_widgets_for_process(
+    proc: GovServiceProcess,
+    branch_id: Optional[str] = None,
+    user_query: str = "",
+) -> list[dict]:
+    """Build strict schema-validated GenUI widget payloads for a government process."""
+    widgets: list[dict] = []
+    q_lower = user_query.lower()
+
+    # Check if we need a branching decision triage card first (e.g. A/L Certificate 2001+ vs Physical)
+    if (
+        proc.service_id == "al-certificate-attestation"
+        and not branch_id
+        and not any(k in q_lower for k in ["2001", "before 2001", "pre-2001", "receipt", "physical", "online", "digital", "direct"])
+    ):
+        triage = DecisionTriagePayload(
+            service_id=proc.service_id,
+            question="Before you leave home — which situation fits your A/L or O/L certificate?",
+            context_note=(
+                "Huge shortcut: Exams from 2001 onwards can often be attested 100% online without "
+                "visiting Battaramulla. Pick one below so I build your exact route:"
+            ),
+            options=[
+                DecisionOption(
+                    id="online-2001-plus",
+                    label="Exam in 2001 or later (Digital / Direct-to-MFA)",
+                    sublabel="Skip Battaramulla queues if your university accepts digital attestation",
+                    prompt_reply="My exam was in 2001 or later and I want the online Direct-to-MFA process.",
+                    badge="Fastest Route",
+                ),
+                DecisionOption(
+                    id="in-person-physical",
+                    label="Need physical stamp / Pre-2001 / Already have Exam receipt",
+                    sublabel="Step-by-step route for Pelawatta + Suhurupaya MFA appointment",
+                    prompt_reply="I need physical attestation in person (or I already have an Exam Dept receipt).",
+                    badge="In-Person + Trap Alerts",
+                ),
+            ],
+        )
+        widgets.append(triage.model_dump())
+
+    # Pick the best matching branch
+    selected_branch = proc.branches[0]
+    if branch_id:
+        for b in proc.branches:
+            if b.branch_id == branch_id:
+                selected_branch = b
+                break
+    elif proc.service_id == "al-certificate-attestation":
+        if any(k in q_lower for k in ["receipt", "battaramulla", "suhurupaya", "physical", "before 2001", "pre-2001", "1919", "mobitel", "appointment"]):
+            selected_branch = proc.branches[1]
+        elif any(k in q_lower for k in ["2001", "online", "digital", "direct"]):
+            selected_branch = proc.branches[0]
+
+    # Always surface Traps FIRST (stress-relief & anti-wasted-trip protection)
+    if selected_branch.traps:
+        widgets.append(
+            TrapAlertPayload(
+                service_id=proc.service_id,
+                traps=selected_branch.traps,
+            ).model_dump()
+        )
+
+    # Journey Planner Card with interactive bag-packing checklist
+    total_cost = " ~LKR 1,500 – 3,000" if proc.service_id == "al-certificate-attestation" else "See step fees below"
+    total_time = "2–5 working days (Online)" if selected_branch.branch_id == "online-2001-plus" else "Plan 1–2 visits (book appointment first!)"
+    widgets.append(
+        JourneyPlannerPayload(
+            service_id=proc.service_id,
+            service_title=proc.title,
+            branch_label=selected_branch.label,
+            total_estimated_time=total_time,
+            estimated_cost=total_cost,
+            steps=selected_branch.steps,
+            last_verified=proc.last_verified,
+        ).model_dump()
+    )
+
+    # Official Contacts & Links Verifier Card (with live health snapshot merged)
+    health_map = {item["url"]: item for item in store.load_health_snapshot()}
+    enriched_contacts = []
+    for c in selected_branch.contacts:
+        c_copy = c.model_copy()
+        if c_copy.url and c_copy.url in health_map:
+            h = health_map[c_copy.url]
+            c_copy.status = h["status"]
+            c_copy.last_checked = h["checked_at"]
+        enriched_contacts.append(c_copy)
+
+    widgets.append(
+        OfficialLinksPayload(
+            service_id=proc.service_id,
+            department=selected_branch.steps[-1].department if selected_branch.steps else proc.category,
+            contacts=enriched_contacts,
+        ).model_dump()
+    )
+
+    # Time Allocation Timeline & Google Reviews Crowd Reality Check
+    time_reviews = get_time_and_reviews(proc.service_id, selected_branch.branch_id)
+    if time_reviews:
+        widgets.append(time_reviews.model_dump())
+
+    # OpenStreetMap Multi-Office Route Map (when steps map to real public buildings)
+    stops = extract_office_stops(selected_branch.steps)
+    if stops:
+        route_warning = (
+            "Notice these are separate locations — check travel time between stops!"
+            if len(stops) > 1
+            else "Verified public office pin on OpenStreetMap."
+        )
+        widgets.append(
+            OfficeRouteMapPayload(
+                service_id=proc.service_id,
+                route_warning=route_warning,
+                stops=stops,
+            ).model_dump()
+        )
+
+    # Trilingual "What to Say at the Counter" Phrase Card
+    if proc.service_id in COUNTER_PHRASES_BY_SERVICE:
+        dept, note, phrases = COUNTER_PHRASES_BY_SERVICE[proc.service_id]
+        widgets.append(
+            CounterPhrasePayload(
+                department=dept,
+                context_note=note,
+                phrases=phrases,
+            ).model_dump()
+        )
+
+    # Offline Pre-Visit Readiness Pass
+    all_docs: list[str] = []
+    for step in selected_branch.steps:
+        for d in step.required_documents:
+            if d not in all_docs:
+                all_docs.append(d)
+
+    last_step = selected_branch.steps[-1]
+    widgets.append(
+        ReadinessPassPayload(
+            pass_id=f"PASS-{uuid.uuid4().hex[:6].upper()}",
+            service_title=proc.title,
+            office_destination=last_step.location,
+            appointment_needed=any(s.appointment_required for s in selected_branch.steps),
+            appointment_portal=next((s.appointment_url for s in selected_branch.steps if s.appointment_required and s.appointment_url), None),
+            checklist_items=all_docs,
+            emergency_fallback="If a receipt phone number fails, do NOT travel unbooked — check eChannelling or Ralahami's Transparency Board first.",
+        ).model_dump()
+    )
+
+    # Follow-up chips
+    widgets.append(
+        FollowUpSuggestionsPayload(
+            suggestions=[
+                "Check if I can do this 100% online",
+                "Show me how to book the eChannelling MFA slot",
+                "Report a broken number or wrong 1919 advice",
+                "Translate this checklist to Sinhala / Tamil",
+            ]
+        ).model_dump()
+    )
+
+    return widgets
+
