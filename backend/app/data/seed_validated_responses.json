@@ -1,0 +1,50 @@
+[
+  {
+    "guidance_id": "val-al-attestation-01",
+    "service_id": "al-certificate-attestation",
+    "topic_title": "A/L Certificate Foreign Ministry Attestation (2001+ Online vs Suhurupaya)",
+    "response_summary": "For exams in 2001 or later, request 'Foreign Ministry Certificate (Direct to Foreign Ministry)' at certificate.doenets.lk, wait for the CM-XXXX SMS, and complete digital authentication at consular.mfa.gov.lk:90 (use 4G mobile data if Wi-Fi blocks port :90). If you already paid at Pelawatta or need a physical stamp, book an MFA appointment on eChannelling ('FOREIGN MINISTRY, DOCUMENT ATTESTATION') BEFORE going to 16th Floor, Suhurupaya, Battaramulla — skip the broken receipt phone numbers.",
+    "steps_preview": [
+      "Step 1: Exam Dept (Pelawatta or certificate.doenets.lk)",
+      "Step 2: Book eChannelling / MFA appointment BEFORE visiting",
+      "Step 3: Suhurupaya 16th Floor, Battaramulla (or online port :90)"
+    ],
+    "source_urls": [
+      "https://certificate.doenets.lk/",
+      "https://www.mfa.gov.lk/",
+      "https://www.echannelling.com/"
+    ],
+    "citizen_tip": "Confirmed at Suhurupaya 16th floor — eChannelling booking avoided a 2nd day trip.",
+    "helpful_count": 24,
+    "needs_update_count": 0,
+    "last_validated_at": "2026-12-01T15:40:00+05:30",
+    "created_at": "2026-11-28T09:00:00+05:30",
+    "citizen_tips": [
+      "Confirmed at Suhurupaya 16th floor — eChannelling booking avoided a 2nd day trip.",
+      "Used mobile data for consular.mfa.gov.lk:90 after university Wi-Fi timed out."
+    ]
+  },
+  {
+    "guidance_id": "val-driving-ntmi-02",
+    "service_id": "driving-license",
+    "topic_title": "Driving License Renewal + NTMI Medical Appointment",
+    "response_summary": "Book your medical examination slot at appointment.ntmi.lk first (private clinic medicals are rejected by DMT). Bring your NIC, glasses if worn, and existing license to NTMI, then take the valid NTMI slip to DMT Werahera or your district office.",
+    "steps_preview": [
+      "Step 1: Book NTMI medical slot at appointment.ntmi.lk",
+      "Step 2: Visit DMT Werahera / District Office with NTMI slip"
+    ],
+    "source_urls": [
+      "https://appointment.ntmi.lk",
+      "https://www.motortraffic.gov.lk"
+    ],
+    "citizen_tip": "Morning 8 AM NTMI slot took under 75 minutes total.",
+    "helpful_count": 14,
+    "needs_update_count": 0,
+    "last_validated_at": "2026-11-30T11:10:00+05:30",
+    "created_at": "2026-11-25T10:00:00+05:30",
+    "citizen_tips": [
+      "Morning 8 AM NTMI slot took under 75 minutes total."
+    ]
+  }
+]
+
