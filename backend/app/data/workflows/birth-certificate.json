@@ -1,0 +1,83 @@
+{
+  "service_id": "birth-certificate",
+  "title": "Birth / Marriage / Death Certificate Certified Copy (eBMD)",
+  "title_si": "උප්පැන්න / විවාහ / මරණ සහතික පිටපත් (eBMD)",
+  "title_ta": "பிறப்பு / திருமண / இறப்பு சான்றிதழ் நகல்கள்",
+  "category": "Civil Records",
+  "summary": "Order certified copies of digitized birth, marriage, or death certificates online via Registrar General's Department.",
+  "keywords": [
+    "birth",
+    "marriage",
+    "death",
+    "certificate",
+    "rgd",
+    "ebmd",
+    "උප්පැන්න",
+    "பிறப்பு"
+  ],
+  "triage_question": null,
+  "branches": [
+    {
+      "branch_id": "rgd-online",
+      "label": "Online eBMD Portal",
+      "description": "Request certified copies with postal delivery or Divisional Secretariat pickup.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Apply on eBMD Portal",
+          "department": "Registrar General's Department (RGD)",
+          "location": "Online — online.ebmd.rgd.gov.lk",
+          "maps_query": "Registrar General Department Battaramulla Sri Lanka",
+          "estimated_time": "10 mins online · 5–10 working days postal delivery",
+          "fee_lkr": "~LKR 200 – 500 + postal fee",
+          "required_documents": [
+            "Registration District & Divisional Secretariat Division",
+            "Certificate Entry Number & Date of Birth",
+            "NIC & delivery address"
+          ],
+          "instructions": "Submit details on online.ebmd.rgd.gov.lk. If the record is pre-digitization, visit the Divisional Secretariat where it was originally registered.",
+          "appointment_required": false,
+          "appointment_url": "https://online.ebmd.rgd.gov.lk",
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "eBMD Online Certificate Portal",
+          "url": "https://online.ebmd.rgd.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        },
+        {
+          "label": "Registrar General's Department",
+          "url": "https://www.rgd.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": [
+        {
+          "id": "trap-rgd-division",
+          "severity": "medium",
+          "title": "Wrong Divisional Secretariat Selection Causes Silent Delays",
+          "description": "Your birth record lives in the Divisional Secretariat where you were BORN, not where you currently live.",
+          "workaround": "Check your old birth certificate header for the exact Birth Registration Division before ordering.",
+          "verified_citizens": 29,
+          "department": "Registrar General's Department"
+        }
+      ]
+    }
+  ],
+  "last_verified": "2026-12-01",
+  "source_urls": [
+    "https://online.ebmd.rgd.gov.lk",
+    "https://www.rgd.gov.lk"
+  ]
+}
