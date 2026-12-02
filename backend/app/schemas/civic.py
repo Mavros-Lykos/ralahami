@@ -78,3 +78,59 @@ class GovServiceProcess(BaseModel):
     source_urls: list[str]
 
 
+class CitizenFlagCreate(BaseModel):
+    service_id: str
+    department: str
+    issue_type: str = Field(
+        description="dead_phone | broken_link | carrier_locked | wrong_hotline_info | hidden_qr | office_rule_mismatch"
+    )
+    target_value: str = Field(description="The phone number, URL, or rule that failed")
+    description: str = Field(min_length=5, max_length=600)
+    reporter_language: LanguageCode = LanguageCode.EN
+
+
+class CitizenFlagRecord(CitizenFlagCreate):
+    flag_id: str
+    created_at: str
+    upvotes: int = 1
+    status: str = "flagged_for_review"
+
+
+class ValidatedResponseCreate(BaseModel):
+    service_id: str
+    topic_title: str = Field(min_length=3, max_length=160)
+    response_summary: str = Field(min_length=10, max_length=2500)
+    steps_preview: list[str] = Field(default_factory=list)
+    source_urls: list[str] = Field(default_factory=list)
+    citizen_tip: Optional[str] = Field(default=None, max_length=400)
+
+
+class ValidatedResponseRecord(ValidatedResponseCreate):
+    guidance_id: str
+    helpful_count: int = 1
+    needs_update_count: int = 0
+    last_validated_at: str
+    created_at: str
+    citizen_tips: list[str] = Field(default_factory=list)
+
+
+class ChangeReportCreate(BaseModel):
+    service_id: str = "general"
+    topic_title: str = Field(min_length=3, max_length=160)
+    report_type: str = Field(
+        default="suspicious_info",
+        description="suspicious_info | inconsistency | needs_change | outdated_rule",
+    )
+    details: str = Field(min_length=5, max_length=1000)
+    suggested_change: Optional[str] = Field(default=None, max_length=800)
+    guidance_id: Optional[str] = None
+    reporter_language: LanguageCode = LanguageCode.EN
+
+
+class ChangeReportRecord(ChangeReportCreate):
+    report_id: str
+    upvotes: int = 1
+    status: str = "open"
+    created_at: str
+
+
