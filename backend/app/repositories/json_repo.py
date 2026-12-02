@@ -141,3 +141,77 @@ class LocalJsonTransparencyRepository:
     def load_health_snapshot(self) -> list[dict[str, Any]]:
         return self._read_json(self._health_file, [])
 
+    # ---- Community-Validated Responses ("Last valid response from [date]") ----
+
+    def list_validated_responses(
+        self, service_id: str | None = None, query: str | None = None
+    ) -> list[ValidatedResponseRecord]:
+        raw = self._read_json(self._validated_file, [])
+        records = [ValidatedResponseRecord(**item) for item in raw]
+        if service_id:
+            records = [r for r in records if r.service_id == service_id]
+        if query:
+            q = query.lower().strip()
+            records = [
+                r
+                for r in records
+                if q in r.topic_title.lower()
+                or q in r.response_summary.lower()
+                or q in r.service_id.lower()
+            ]
+        return sorted(
+            records,
+            key=lambda r: (r.last_validated_at, r.helpful_count),
+            reverse=True,
+        )
+
+    def record_validated_response(
+        self, payload: ValidatedResponseCreate
+    ) -> ValidatedResponseRecord:
+        clean_title, _ = redact_personal_pii(payload.topic_title)
+        clean_summary, _ = redact_personal_pii(payload.response_summary)
+        clean_tip = redact_personal_pii(payload.citizen_tip)[0] if payload.citizen_tip else None
+        now_iso = datetime.now(timezone.utc).isoformat()
+
+        records = self.list_validated_responses()
+        for existing in records:
+            if (
+                existing.service_id == payload.service_id
+                and existing.topic_title.lower() == clean_title.lower()
+            ):
+                existing.helpful_count += 1
+                existing.last_validated_at = now_iso
+                if clean_tip and clean_tip not in existing.citizen_tips:
+                    existing.citizen_tips = [clean_tip, *existing.citizen_tips][:5]
+                self._write_json(self._validated_file, [r.model_dump() for r in records])
+                return existing
+
+        new_rec = ValidatedResponseRecord(
+            service_id=payload.service_id,
+            topic_title=clean_title,
+            response_summary=clean_summary,
+            steps_preview=payload.steps_preview,
+            source_urls=payload.source_urls,
+            citizen_tip=clean_tip,
+            guidance_id=f"val-{uuid.uuid4().hex[:8]}",
+            helpful_count=1,
+            needs_update_count=0,
+            last_validated_at=now_iso,
+            created_at=now_iso,
+            citizen_tips=[clean_tip] if clean_tip else [],
+        )
+        records.insert(0, new_rec)
+        self._write_json(self._validated_file, [r.model_dump() for r in records])
+        return new_rec
+
+    def confirm_validated_response(self, guidance_id: str) -> ValidatedResponseRecord | None:
+        records = self.list_validated_responses()
+        now_iso = datetime.now(timezone.utc).isoformat()
+        for r in records:
+            if r.guidance_id == guidance_id:
+                r.helpful_count += 1
+                r.last_validated_at = now_iso
+                self._write_json(self._validated_file, [item.model_dump() for item in records])
+                return r
+        return None
+
