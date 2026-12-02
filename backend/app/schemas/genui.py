@@ -83,3 +83,88 @@ class FollowUpSuggestionsPayload(BaseModel):
     suggestions: list[str]
 
 
+class CounterPhraseItem(BaseModel):
+    purpose: str
+    english: str
+    sinhala: str
+    tamil: str
+
+
+class CounterPhrasePayload(BaseModel):
+    widget_type: Literal["counter_phrase"] = "counter_phrase"
+    department: str
+    context_note: str
+    phrases: list[CounterPhraseItem]
+
+
+class OfficeStopCoord(BaseModel):
+    step_number: int
+    name: str
+    lat: float
+    lng: float
+    note: str
+
+
+class OfficeRouteMapPayload(BaseModel):
+    widget_type: Literal["office_route_map"] = "office_route_map"
+    service_id: str
+    route_warning: str
+    stops: list[OfficeStopCoord]
+
+
+class ValidatedGuidanceBannerPayload(BaseModel):
+    widget_type: Literal["validated_banner"] = "validated_banner"
+    guidance_id: str
+    service_id: str
+    topic_title: str
+    response_summary: str
+    helpful_count: int
+    needs_update_count: int = 0
+    last_validated_at: str
+    citizen_tips: list[str] = Field(default_factory=list)
+
+
+class TimeBlockItem(BaseModel):
+    phase: str
+    duration: str
+    percent: int = Field(ge=5, le=100)
+    tip: str
+
+
+class GoogleReviewInsight(BaseModel):
+    place_name: str
+    maps_reviews_url: str
+    typical_wait: str
+    best_time_to_go: str
+    review_takeaways: list[str]
+
+
+class TimeAndReviewsPayload(BaseModel):
+    widget_type: Literal["time_and_reviews"] = "time_and_reviews"
+    service_id: str
+    total_door_to_door: str
+    recommended_arrival: str
+    time_blocks: list[TimeBlockItem]
+    reviews: list[GoogleReviewInsight]
+
+
+class ChatMessageRequest(BaseModel):
+    session_id: str = "default-session"
+    message: str = Field(min_length=1, max_length=3000)
+    language: LanguageCode = LanguageCode.EN
+    ephemeral_privacy: bool = True
+
+
+class StreamEvent(BaseModel):
+    event: Literal[
+        "persona_state",
+        "thinking_step",
+        "text_delta",
+        "genui_widget",
+        "citation",
+        "guardrail_notice",
+        "done",
+        "error",
+    ]
+    data: dict[str, Any]
+
