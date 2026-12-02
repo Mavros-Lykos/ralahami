@@ -1,0 +1,99 @@
+{
+  "service_id": "nic-application",
+  "title": "National Identity Card (NIC) — New / Replacement / Update",
+  "title_si": "ජාතික හැඳුනුම්පත (නව / නැතිවූ / සංශෝධන)",
+  "title_ta": "தேசிய அடையாள அட்டை (புதியது / தொலைந்தது / திருத்தம்)",
+  "category": "Identity",
+  "summary": "Obtain, replace, or amend your Sri Lankan NIC through Grama Niladhari, Divisional Secretariat, and DRP.",
+  "keywords": [
+    "nic",
+    "identity card",
+    "drp",
+    "grama niladhari",
+    "හැඳුනුම්පත",
+    "அடையாள அட்டை"
+  ],
+  "triage_question": null,
+  "branches": [
+    {
+      "branch_id": "nic-standard",
+      "label": "Standard / One-Day NIC Flow",
+      "description": "Must pass through your local Grama Niladhari and Divisional Secretariat first — never go straight to Battaramulla without GN certification.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Get Form DRP/1/7/8 Certified by Grama Niladhari (GN)",
+          "department": "Local Grama Niladhari Office",
+          "location": "Your residential Grama Niladhari division",
+          "maps_query": "Divisional Secretariat Office near me Sri Lanka",
+          "estimated_time": "1–2 days (check GN office days — usually Tue/Thu/Sat mornings)",
+          "fee_lkr": "Free (for GN certification)",
+          "required_documents": [
+            "Original Birth Certificate",
+            "ICAO-standard Photo Studio Receipt (DRP-authorized)",
+            "Police Report (if replacing a lost NIC)"
+          ],
+          "instructions": "Obtain the NIC application form, attach the ICAO photo slip, and get your GN's signature & seal.",
+          "appointment_required": false,
+          "appointment_url": null,
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": []
+        },
+        {
+          "step_number": 2,
+          "title": "Divisional Secretariat Certification (or DRP Battaramulla One-Day)",
+          "department": "Department for Registration of Persons (DRP)",
+          "location": "Divisional Secretariat (Normal) OR DRP 10th Floor, Suhurupaya, Battaramulla (One-Day)",
+          "maps_query": "Department for Registration of Persons Suhurupaya Battaramulla",
+          "estimated_time": "Normal: 2–6 weeks · One-Day: Same day at Battaramulla",
+          "fee_lkr": "Normal: LKR 200–1,000 · One-Day surcharge: ~LKR 2,000",
+          "required_documents": [
+            "GN-certified & Divisional Secretary-countersigned application",
+            "Original Birth Certificate",
+            "ICAO Photo Studio Slip"
+          ],
+          "instructions": "For One-Day service at DRP Battaramulla, your Divisional Secretariat MUST still seal/forward your form in a sealed envelope first.",
+          "appointment_required": true,
+          "appointment_url": "https://drp.gov.lk",
+          "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "DRP Official Portal",
+          "url": "https://drp.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        },
+        {
+          "label": "DRP Inquiry Line",
+          "url": null,
+          "phone": "011-5226100",
+          "carrier_note": null,
+          "status": "degraded",
+          "last_checked": null,
+          "citizen_reports_count": 19
+        }
+      ],
+      "traps": [
+        {
+          "id": "trap-nic-gn",
+          "severity": "high",
+          "title": "Cannot Skip Grama Niladhari & Divisional Secretariat for One-Day NIC",
+          "description": "Many citizens travel straight to DRP Battaramulla for One-Day NIC and get rejected because the form lacks the Divisional Secretariat sealed attestation.",
+          "workaround": "Always visit your local GN first, then Divisional Secretariat for the sealed endorsement before going to Battaramulla.",
+          "verified_citizens": 64,
+          "department": "Department for Registration of Persons"
+        }
+      ]
+    }
+  ],
+  "last_verified": "2026-12-01",
+  "source_urls": [
+    "https://drp.gov.lk"
+  ]
+}
