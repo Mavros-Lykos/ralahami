@@ -1,0 +1,13 @@
+{
+  "name": "ralahami-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "bun run scripts/dev.ts",
+    "dev:frontend": "bun run --cwd frontend dev",
+    "dev:backend": "cd backend && .\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --port 8000",
+    "build": "bun run --cwd frontend build",
+    "test:backend": "cd backend && .\\.venv\\Scripts\\python.exe -m pytest -v",
+    "install:frontend": "bun install --cwd frontend"
+  }
+}
