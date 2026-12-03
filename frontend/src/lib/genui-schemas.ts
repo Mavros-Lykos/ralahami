@@ -124,3 +124,86 @@ export const FollowUpSuggestionsSchema = z.object({
   suggestions: z.array(z.string()),
 });
 
+export const CounterPhraseSchema = z.object({
+  widget_type: z.literal("counter_phrase"),
+  department: z.string(),
+  context_note: z.string(),
+  phrases: z.array(
+    z.object({
+      purpose: z.string(),
+      english: z.string(),
+      sinhala: z.string(),
+      tamil: z.string(),
+    })
+  ),
+});
+
+export const OfficeRouteMapSchema = z.object({
+  widget_type: z.literal("office_route_map"),
+  service_id: z.string(),
+  route_warning: z.string(),
+  stops: z.array(
+    z.object({
+      step_number: z.number(),
+      name: z.string(),
+      lat: z.number(),
+      lng: z.number(),
+      note: z.string(),
+    })
+  ),
+});
+
+export const ValidatedBannerSchema = z.object({
+  widget_type: z.literal("validated_banner"),
+  guidance_id: z.string(),
+  service_id: z.string(),
+  topic_title: z.string(),
+  response_summary: z.string(),
+  helpful_count: z.number(),
+  needs_update_count: z.number().default(0),
+  last_validated_at: z.string(),
+  citizen_tips: z.array(z.string()).default([]),
+});
+
+export const TimeAndReviewsSchema = z.object({
+  widget_type: z.literal("time_and_reviews"),
+  service_id: z.string(),
+  total_door_to_door: z.string(),
+  recommended_arrival: z.string(),
+  time_blocks: z.array(
+    z.object({
+      phase: z.string(),
+      duration: z.string(),
+      percent: z.number(),
+      tip: z.string(),
+    })
+  ),
+  reviews: z.array(
+    z.object({
+      place_name: z.string(),
+      maps_reviews_url: z.string(),
+      typical_wait: z.string(),
+      best_time_to_go: z.string(),
+      review_takeaways: z.array(z.string()),
+    })
+  ),
+});
+
+export const GenUIWidgetSchema = z.discriminatedUnion("widget_type", [
+  DecisionTriageSchema,
+  JourneyPlannerSchema,
+  TrapAlertSchema,
+  OfficialLinksSchema,
+  ReceiptDiagnosisSchema,
+  ReadinessPassSchema,
+  FollowUpSuggestionsSchema,
+  CounterPhraseSchema,
+  OfficeRouteMapSchema,
+  ValidatedBannerSchema,
+  TimeAndReviewsSchema,
+]);
+
+export type GenUIWidget = z.infer<typeof GenUIWidgetSchema>;
+export type ReadinessPass = z.infer<typeof ReadinessPassSchema>;
+export type OfficialContact = z.infer<typeof OfficialContactSchema>;
+
