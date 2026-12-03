@@ -1,0 +1,23 @@
+{
+  "name": "Ralahami — Sri Lanka Civic Companion",
+  "short_name": "Ralahami",
+  "description": "Your trilingual Sri Lankan government service companion. No more wasted trips, no dead phone numbers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF7F0",
+  "theme_color": "#0F3D3E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/ralahami/ralahami-logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "/ralahami/ralahami-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
+
