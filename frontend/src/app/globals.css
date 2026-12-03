@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #fbf7f0;
+  --bg-desk: #f3ece0;
+  --ink: #1c1917;
+  --teal: #0f3d3e;
+  --saffron: #d97706;
+  --terracotta: #c2410c;
+  --paddy: #15803d;
+}
+
+body {
+  background-color: var(--bg-cream);
+  color: var(--ink);
+  font-family: var(--font-jakarta), "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+}
+
+/* Warm subtle civic desk pattern */
+.civic-desk-bg {
+  background-color: #fbf7f0;
+  background-image: radial-gradient(#e5dec9 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
