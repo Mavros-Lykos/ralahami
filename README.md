@@ -33,11 +33,17 @@ cd d:\Projects\devfest2026\backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-### 2. Frontend (Next.js 15 PWA)
+### 2. Frontend (Next.js 15 PWA on Bun)
 ```powershell
 cd d:\Projects\devfest2026\frontend
-npm install
-npm run dev
+bun install
+bun run dev
+```
+
+Or launch **both** Backend (`:8000`) and Frontend (`:3000`) together from the project root with Bun:
+```powershell
+cd d:\Projects\devfest2026
+bun run dev
 ```
 - Citizen Workspace: `http://localhost:3000`
 - Broken Gov Radar: `http://localhost:3000/transparency`
