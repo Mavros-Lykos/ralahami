@@ -203,6 +203,65 @@ export default function RalahamiHomePage() {
       "Stopped right there — take your time and ask whenever ready."
     );
   };
+
+  const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = "";
+
+    setRalahamiState("reading_doc");
+    setRalahamiCaption(
+      "Putting on my reading glasses to inspect your receipt / notice..."
+    );
+    setThinkingSteps([
+      { step: `Scanning ${file.name} in RAM (not stored)`, status: "running" },
+    ]);
+
+    const userTurnId = `u-${Date.now()}`;
+    const botTurnId = `r-${Date.now() + 1}`;
+    setTurns((prev) => [
+      ...prev,
+      {
+        id: userTurnId,
+        role: "user",
+        text: `📸 Uploaded document: ${file.name}`,
+        widgets: [],
+        citations: [],
+      },
+      { id: botTurnId, role: "ralahami", text: "", widgets: [], citations: [] },
+    ]);
+
+    try {
+      const res = await uploadReceiptToRalahami(
+        file,
+        input || "What should I do next?",
+        true
+      );
+      setThinkingSteps([
+        { step: `Scanned ${file.name} in RAM (not stored)`, status: "done" },
+        { step: "Matched extracted department to official workflow", status: "done" },
+      ]);
+      setRalahamiState((res.persona_state as RalahamiState) || "alert");
+      setRalahamiCaption("Found exactly what this receipt means — read the warnings!");
+      setTurns((prev) =>
+        prev.map((t) =>
+          t.id === botTurnId
+            ? {
+                ...t,
+                text: res.ralahami_message,
+                widgets: [res.diagnosis, ...(res.widgets || [])],
+              }
+            : t
+        )
+      );
+    } catch {
+      setRalahamiState("alert");
+      setRalahamiCaption(
+        "Could not read that image — try a clearer photo or check backend connection."
+      );
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <CivicHeader
@@ -235,6 +294,46 @@ export default function RalahamiHomePage() {
           thinkingSteps={thinkingSteps}
         />
 
+        {turns.length === 0 && (
+          <section className="space-y-3 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#0F3D3E]">
+                  Ask About ANY Sri Lankan Government Service, Permit, Tax, Land, or Office
+                </p>
+                <p className="text-xs text-[#57534E]">
+                  Type or speak any workload below (ROC company reg, IRD TIN, EPF/ETF, Land Registry, GN letters, visas) — or start from a common headache:
+                </p>
+              </div>
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0F3D3E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0B2D2E] cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                Scan Any Receipt / Letter
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {QUICK_SCENARIOS[language].map((item) => (
+                <button
+                  key={item.title}
+                  onClick={() => sendMessage(item.prompt)}
+                  className="group flex flex-col items-start rounded-2xl border border-[#DFD7C5] bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-[#0F3D3E] hover:shadow-md cursor-pointer"
+                >
+                  <span className="rounded-full bg-[#F3ECE0] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0F3D3E] group-hover:bg-[#0F3D3E] group-hover:text-white transition">
+                    {item.badge}
+                  </span>
+                  <h3 className="mt-2 text-sm font-bold text-[#1C1917]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-xs text-[#57534E]">{item.subtitle}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        <div ref={bottomRef} />
       </main>
     </div>
   );
