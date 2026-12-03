@@ -297,7 +297,146 @@ export default function FeedbackHubPage() {
             </div>
           </section>
         ) : (
-        ) : null}
+          <section className="grid gap-6 md:grid-cols-5">
+            {/* Submit Suspicious / Change Request Form */}
+            <form
+              onSubmit={handleSubmitStandaloneReport}
+              className="md:col-span-2 rounded-3xl border border-[#E5DEC9] bg-white p-5 shadow-sm space-y-3 h-fit"
+            >
+              <div className="flex items-center gap-2 text-[#C2410C]">
+                <AlertOctagon className="w-5 h-5" />
+                <h2 className="text-base font-bold text-[#1C1917]">
+                  Report Suspicious Info or Request a Change
+                </h2>
+              </div>
+              <p className="text-xs text-[#57534E]">
+                Saw an outdated fee, wrong floor, suspicious claim, or something that changed at an office? Write it here — personal NIC/mobile numbers are automatically stripped.
+              </p>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#44403C]">
+                  Service / Topic
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  value={topicTitle}
+                  onChange={(e) => setTopicTitle(e.target.value)}
+                  placeholder="e.g. Passport One-Day Fee / Suhurupaya Counter"
+                  className="mt-1 w-full rounded-xl border border-[#D6CFC0] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#44403C]">
+                  Category
+                </label>
+                <select
+                  value={reportType}
+                  onChange={(e) => setReportType(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-[#D6CFC0] px-3 py-2 text-sm"
+                >
+                  <option value="suspicious_info">Suspicious / Unverified Info</option>
+                  <option value="inconsistency">Inconsistent with Real Office</option>
+                  <option value="outdated_rule">Fee / Rule Changed</option>
+                  <option value="needs_change">Needs Correction</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#44403C]">
+                  What is wrong or suspicious?
+                </label>
+                <textarea
+                  required
+                  minLength={5}
+                  rows={3}
+                  value={details}
+                  onChange={(e) => setDetails(e.target.value)}
+                  placeholder="Describe what needs to be changed..."
+                  className="mt-1 w-full rounded-xl border border-[#D6CFC0] px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#44403C]">
+                  Suggested correction (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={suggestedChange}
+                  onChange={(e) => setSuggestedChange(e.target.value)}
+                  placeholder="What is the accurate info today?"
+                  className="mt-1 w-full rounded-xl border border-[#D6CFC0] px-3 py-2 text-sm"
+                />
+              </div>
+
+              {reportSuccess && (
+                <div className="rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] px-3 py-2 text-xs font-bold text-[#14532D] flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
+                  Report submitted! Moderators will review it.
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submittingReport}
+                className="w-full rounded-xl bg-[#C2410C] py-2.5 text-xs font-bold text-white hover:bg-[#9A3412] disabled:opacity-50 cursor-pointer"
+              >
+                {submittingReport ? "Submitting..." : "Submit Change Report"}
+              </button>
+            </form>
+
+            {/* Change Reports Feed */}
+            <div className="md:col-span-3 space-y-3">
+              <h2 className="text-base font-bold text-[#1C1917]">
+                Submitted Inconsistency & Change Reports ({reports.length})
+              </h2>
+              {reports.length === 0 ? (
+                <div className="rounded-2xl border border-[#E5DEC9] bg-white p-6 text-center text-xs text-[#57534E]">
+                  No change reports submitted yet. Use the form or click “Report Suspicious / Needs Change” under any Ralahami response.
+                </div>
+              ) : (
+                reports.map((rep) => (
+                  <div
+                    key={rep.report_id}
+                    className="rounded-2xl border border-[#FDBA74] bg-[#FFF7ED] p-4 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-[#C2410C] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                          {rep.report_type.replace("_", " ")}
+                        </span>
+                        <span className="rounded-full bg-white border border-[#E5DEC9] px-2 py-0.5 text-[10px] font-bold text-[#44403C]">
+                          Status: {rep.status}
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => handleUpvoteReport(rep.report_id)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#C2410C]/35 bg-white px-2.5 py-1 text-xs font-bold text-[#9A3412] hover:bg-[#FFEDD5] cursor-pointer"
+                      >
+                        <ThumbsUp className="w-3 h-3" />
+                        Agree ({rep.upvotes})
+                      </button>
+                    </div>
+
+                    <h3 className="text-sm font-bold text-[#9A3412]">
+                      {rep.topic_title}
+                    </h3>
+                    <p className="text-xs text-[#292524]">{rep.details}</p>
+                    {rep.suggested_change && (
+                      <p className="rounded-xl bg-white border border-[#FDBA74] p-2.5 text-xs text-[#14532D]">
+                        <strong>Suggested Change:</strong> {rep.suggested_change}
+                      </p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );
