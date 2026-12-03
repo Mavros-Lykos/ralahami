@@ -103,3 +103,101 @@ class ModelOrchestrator:
         key = self._cache_key(namespace, key_text)
         self._cache[key] = (time.monotonic() + settings.model_cache_ttl_seconds, value)
 
+    @staticmethod
+    def _is_retryable_error(exc: Exception) -> bool:
+        msg = str(exc).upper()
+        return any(
+            code in msg
+            for code in (
+                "429",
+                "RESOURCE_EXHAUSTED",
+                "RATE_LIMIT",
+                "503",
+                "UNAVAILABLE",
+                "500",
+                "404",
+                "NOT_FOUND",
+                "DEPRECATED",
+            )
+        )
+
+    async def generate_with_fallback(
+        self,
+        tier: ModelTier,
+        contents: Any,
+        config: Any = None,
+        client_factory: Any = None,
+    ) -> tuple[Any, str]:
+        """
+        Execute Gemini generate_content across the tier's backup chain.
+        Returns (response, model_used).
+        """
+        if not self.is_configured():
+            raise RuntimeError("GEMINI_API_KEY is not configured")
+
+        from google import genai
+
+        candidates = self.get_candidate_chain(tier)
+        last_exc: Exception | None = None
+
+        async def _call_with_client(aclient: Any, model_name: str) -> Any:
+            return await aclient.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=config,
+            )
+
+        if client_factory is not None:
+            for model_name in candidates:
+                try:
+                    self.stats.llm_calls_total += 1
+                    resp = await client_factory(model_name, contents, config)
+                    return resp, model_name
+                except Exception as exc:
+                    last_exc = exc
+                    if self._is_retryable_error(exc):
+                        self.mark_rate_limited(model_name)
+                        continue
+                    raise
+        else:
+            async with genai.Client(api_key=settings.gemini_api_key).aio as aclient:
+                for model_name in candidates:
+                    try:
+                        self.stats.llm_calls_total += 1
+                        resp = await _call_with_client(aclient, model_name)
+                        return resp, model_name
+                    except Exception as exc:
+                        last_exc = exc
+                        if self._is_retryable_error(exc):
+                            self.mark_rate_limited(model_name)
+                            continue
+                        raise
+
+        raise last_exc or RuntimeError("All backup models exhausted")
+
+    def get_status_snapshot(self) -> dict[str, Any]:
+        now = time.monotonic()
+        return {
+            "gemini_configured": self.is_configured(),
+            "skip_llm_for_catalog_defaults": settings.skip_llm_for_catalog_defaults,
+            "tiers": {
+                "lite": self.get_candidate_chain(ModelTier.LITE),
+                "fast": self.get_candidate_chain(ModelTier.FAST),
+                "pro": self.get_candidate_chain(ModelTier.PRO),
+            },
+            "active_cooldowns": {
+                m: round(exp - now, 1)
+                for m, exp in self._cooldowns.items()
+                if exp > now
+            },
+            "cache_entries": len(self._cache),
+            "stats": {
+                "llm_calls_total": self.stats.llm_calls_total,
+                "zero_cost_skips": self.stats.zero_cost_skips,
+                "cache_hits": self.stats.cache_hits,
+                "fallback_switches": self.stats.fallback_switches,
+            },
+        }
+
+
+model_orchestrator = ModelOrchestrator()
