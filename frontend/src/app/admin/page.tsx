@@ -411,9 +411,95 @@ export default function AdminConsolePage() {
                 )}
               </div>
             </section>
+
+            {/* Workflows & Drift Auditor */}
+            <section className="rounded-3xl border border-[#E5DEC9] bg-white p-5 shadow-sm">
+              <h2 className="text-base font-bold text-[#1C1917] flex items-center gap-2">
+                <FileJson className="w-4 h-4 text-[#0F3D3E]" />
+                JSON Workflow Catalog & `.gov.lk` Drift Auditor ({workflows.length})
+              </h2>
+              <div className="mt-3 space-y-3">
+                {workflows.map((wf) => (
+                  <div
+                    key={wf.service_id}
+                    className="rounded-2xl border border-[#EFE7D6] bg-[#FBF7F0] p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#1C1917]">
+                          {wf.title}
+                        </p>
+                        <p className="text-[11px] text-[#57534E]">
+                          ID: {wf.service_id} · Last verified: {wf.last_verified}
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() =>
+                            setEditingSummary({
+                              id: wf.service_id,
+                              summary: wf.summary,
+                            })
+                          }
+                          className="rounded-lg border border-[#D6CFC0] bg-white px-2.5 py-1 text-xs font-semibold text-[#1C1917] hover:bg-[#F3ECE0] cursor-pointer"
+                        >
+                          Edit Summary
+                        </button>
+                        <button
+                          onClick={() => runDriftAudit(wf.service_id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#0F3D3E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0B2D2E] cursor-pointer"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          Run .gov.lk Drift Audit
+                        </button>
+                      </div>
+                    </div>
+
+                    {editingSummary?.id === wf.service_id ? (
+                      <div className="mt-2 space-y-2">
+                        <textarea
+                          rows={2}
+                          value={editingSummary.summary}
+                          onChange={(e) =>
+                            setEditingSummary({
+                              id: wf.service_id,
+                              summary: e.target.value,
+                            })
+                          }
+                          className="w-full rounded-xl border border-[#D6CFC0] bg-white p-2 text-xs"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            onClick={saveSummaryUpdate}
+                            className="rounded-lg bg-[#15803D] px-3 py-1 text-xs font-bold text-white cursor-pointer"
+                          >
+                            Save to JSON
+                          </button>
+                          <button
+                            onClick={() => setEditingSummary(null)}
+                            className="rounded-lg px-3 py-1 text-xs text-[#57534E] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-[#44403C]">{wf.summary}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {auditOutput && (
+                <pre className="mt-4 max-h-64 overflow-auto rounded-2xl bg-[#1C1917] p-4 text-[11px] text-amber-100">
+                  {JSON.stringify(auditOutput, null, 2)}
+                </pre>
+              )}
+            </section>
           </>
         )}
       </div>
     </div>
   );
 }
+
