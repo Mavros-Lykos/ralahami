@@ -254,7 +254,164 @@ export default function AdminConsolePage() {
             </button>
           </form>
         ) : (
-          <div />
+          <>
+            {/* Cost-Aware Model Orchestrator Monitor */}
+            {modelStatus && (
+              <section className="rounded-3xl border border-[#E5DEC9] bg-white p-5 shadow-sm space-y-3">
+                <h2 className="text-base font-bold text-[#1C1917]">
+                  Model Cost & Rate-Limit Failover Orchestrator
+                </h2>
+                <div className="grid gap-2.5 sm:grid-cols-4 text-xs">
+                  <div className="rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] p-3">
+                    <p className="text-[10px] font-bold uppercase text-[#15803D]">
+                      Zero-Cost Catalog Skips
+                    </p>
+                    <p className="mt-1 text-lg font-extrabold text-[#14532D]">
+                      {modelStatus.stats.zero_cost_skips}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#F3FAF8] border border-[#0F3D3E]/20 p-3">
+                    <p className="text-[10px] font-bold uppercase text-[#0F3D3E]">
+                      Cache Hits (Saved Calls)
+                    </p>
+                    <p className="mt-1 text-lg font-extrabold text-[#0F3D3E]">
+                      {modelStatus.stats.cache_hits}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#FBF7F0] border border-[#E5DEC9] p-3">
+                    <p className="text-[10px] font-bold uppercase text-[#57534E]">
+                      Live LLM Calls
+                    </p>
+                    <p className="mt-1 text-lg font-extrabold text-[#1C1917]">
+                      {modelStatus.stats.llm_calls_total}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#FFF7ED] border border-[#FDBA74] p-3">
+                    <p className="text-[10px] font-bold uppercase text-[#9A3412]">
+                      429/503 Failovers
+                    </p>
+                    <p className="mt-1 text-lg font-extrabold text-[#C2410C]">
+                      {modelStatus.stats.fallback_switches}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3 text-[11px]">
+                  <div className="rounded-xl bg-[#FBF7F0] p-2.5 border border-[#E5DEC9]">
+                    <strong>LITE Chain:</strong> {modelStatus.tiers.lite.join(" → ")}
+                  </div>
+                  <div className="rounded-xl bg-[#FBF7F0] p-2.5 border border-[#E5DEC9]">
+                    <strong>FAST Chain:</strong> {modelStatus.tiers.fast.join(" → ")}
+                  </div>
+                  <div className="rounded-xl bg-[#FBF7F0] p-2.5 border border-[#E5DEC9]">
+                    <strong>PRO Chain:</strong> {modelStatus.tiers.pro.join(" → ")}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Flag Triage Queue */}
+            <section className="rounded-3xl border border-[#E5DEC9] bg-white p-5 shadow-sm">
+              <h2 className="text-base font-bold text-[#1C1917]">
+                Public Flag Triage Queue ({flags.length})
+              </h2>
+              <div className="mt-3 space-y-2.5">
+                {flags.map((f) => (
+                  <div
+                    key={f.flag_id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#EFE7D6] bg-[#FBF7F0] p-3.5"
+                  >
+                    <div>
+                      <p className="text-xs font-bold text-[#1C1917]">
+                        {f.target_value}{" "}
+                        <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] border border-[#D6CFC0]">
+                          {f.status} · {f.upvotes} upvotes
+                        </span>
+                      </p>
+                      <p className="mt-1 text-xs text-[#57534E]">{f.description}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 shrink-0">
+                      <button
+                        onClick={() =>
+                          updateFlagStatus(f.flag_id, "promoted_trap")
+                        }
+                        className="rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-200 cursor-pointer"
+                      >
+                        Promote Trap
+                      </button>
+                      <button
+                        onClick={() =>
+                          updateFlagStatus(f.flag_id, "resolved_fixed")
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-200 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3 h-3" />
+                        Mark Fixed
+                      </button>
+                      <button
+                        onClick={() => deleteFlag(f.flag_id)}
+                        className="rounded-lg bg-red-100 p-1.5 text-red-800 hover:bg-red-200 cursor-pointer"
+                        title="Delete spam/duplicate flag"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Change Reports Triage Queue */}
+            <section className="rounded-3xl border border-[#E5DEC9] bg-white p-5 shadow-sm">
+              <h2 className="text-base font-bold text-[#1C1917]">
+                Suspicious / Change Reports Queue ({reports.length})
+              </h2>
+              <div className="mt-3 space-y-2.5">
+                {reports.length === 0 ? (
+                  <p className="text-xs text-[#57534E]">No pending change reports.</p>
+                ) : (
+                  reports.map((rep) => (
+                    <div
+                      key={rep.report_id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#FDBA74] bg-[#FFF7ED] p-3.5"
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-[#9A3412]">
+                          {rep.topic_title}{" "}
+                          <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] border border-[#D6CFC0] text-[#44403C]">
+                            {rep.status} · {rep.upvotes} votes
+                          </span>
+                        </p>
+                        <p className="mt-1 text-xs text-[#292524]">{rep.details}</p>
+                        {rep.suggested_change && (
+                          <p className="mt-1 text-xs text-[#14532D]">
+                            <strong>Suggested:</strong> {rep.suggested_change}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 shrink-0">
+                        <button
+                          onClick={() =>
+                            updateReportStatus(rep.report_id, "under_review")
+                          }
+                          className="rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900 cursor-pointer"
+                        >
+                          Under Review
+                        </button>
+                        <button
+                          onClick={() =>
+                            updateReportStatus(rep.report_id, "updated")
+                          }
+                          className="rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-900 cursor-pointer"
+                        >
+                          Mark Updated
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          </>
         )}
       </div>
     </div>
