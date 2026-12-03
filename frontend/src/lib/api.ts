@@ -99,3 +99,83 @@ export async function streamRalahamiChat(
     }
   }
 }
+
+export async function uploadReceiptToRalahami(
+  file: File,
+  note: string,
+  ephemeralPrivacy: boolean
+) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("note", note);
+  formData.append("ephemeral_privacy", String(ephemeralPrivacy));
+
+  const res = await fetch(`${API_BASE}/api/scan-document`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) throw new Error("Could not scan receipt");
+  return res.json();
+}
+
+export async function submitCitizenFlag(payload: {
+  service_id: string;
+  department: string;
+  issue_type: string;
+  target_value: string;
+  description: string;
+  reporter_language: LanguageCode;
+}) {
+  const res = await fetch(`${API_BASE}/api/transparency/flags`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error("Failed to submit transparency flag");
+  return res.json();
+}
+
+export async function saveValidatedGuide(payload: {
+  service_id: string;
+  topic_title: string;
+  response_summary: string;
+  steps_preview?: string[];
+  source_urls?: string[];
+  citizen_tip?: string;
+}) {
+  const res = await fetch(`${API_BASE}/api/feedback/validated`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error("Failed to save validated guide");
+  return res.json();
+}
+
+export async function confirmValidatedGuide(guidanceId: string) {
+  const res = await fetch(
+    `${API_BASE}/api/feedback/validated/${guidanceId}/confirm`,
+    { method: "POST" }
+  );
+  if (!res.ok) throw new Error("Failed to confirm guide");
+  return res.json();
+}
+
+export async function submitChangeReport(payload: {
+  service_id: string;
+  topic_title: string;
+  report_type: string;
+  details: string;
+  suggested_change?: string;
+  guidance_id?: string;
+  reporter_language: LanguageCode;
+}) {
+  const res = await fetch(`${API_BASE}/api/feedback/reports`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error("Failed to submit report");
+  return res.json();
+}
+
