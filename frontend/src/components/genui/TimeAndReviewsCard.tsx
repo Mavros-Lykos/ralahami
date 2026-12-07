@@ -4,6 +4,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { GenUIWidgetSchema } from "@/lib/genui-schemas";
 import { Clock, ExternalLink, MapPin, MessageSquareWarning, Sunrise } from "lucide-react";
+import { EvidenceStamp } from "./EvidenceStamp";
 
 type TimeAndReviewsData = Extract<
   ReturnType<typeof GenUIWidgetSchema.parse>,
@@ -24,6 +25,7 @@ export function TimeAndReviewsCard({ data }: { data: TimeAndReviewsData }) {
   return (
     <div className="rounded-2xl border border-[#D6CFC0] bg-white p-4 shadow-sm space-y-4">
       {/* Header & Recommended Arrival */}
+      <EvidenceStamp evidence={data.evidence} note={data.evidence_note} />
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#EFE7D6] pb-3">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D3E] inline-flex items-center gap-1">

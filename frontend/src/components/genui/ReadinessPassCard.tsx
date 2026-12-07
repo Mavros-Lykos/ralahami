@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ReadinessPass } from "@/lib/genui-schemas";
 import { Download, ShieldCheck } from "lucide-react";
+import { EvidenceStamp } from "./EvidenceStamp";
 
 export function ReadinessPassCard({ data }: { data: ReadinessPass }) {
   const [savedOffline, setSavedOffline] = useState(false);
@@ -27,6 +28,7 @@ export function ReadinessPassCard({ data }: { data: ReadinessPass }) {
 
   return (
     <div className="rounded-2xl border-2 border-dashed border-[#0F3D3E]/40 bg-[#FBF7F0] p-4 shadow-sm">
+      <EvidenceStamp evidence={data.evidence} note={data.evidence_note} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-[#15803D]" />

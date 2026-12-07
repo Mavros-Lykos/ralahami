@@ -61,6 +61,7 @@ def test_al_certificate_trap_detection():
 
     widgets = build_genui_widgets_for_process(proc, user_query="I have exam dept receipt for battaramulla")
     widget_types = [w["widget_type"] for w in widgets]
+    assert "carrier_gate" in widget_types
     assert "trap_alert" in widget_types
     assert "journey_planner" in widget_types
     assert "time_and_reviews" in widget_types
@@ -74,22 +75,34 @@ def test_al_certificate_trap_detection():
     assert len(time_widget["reviews"]) >= 1
 
     trap_widget = next(w for w in widgets if w["widget_type"] == "trap_alert")
+    assert trap_widget["evidence"] == "audited"
     trap_titles = " ".join(t["title"].lower() for t in trap_widget["traps"])
     assert "appointment" in trap_titles or "walk-in" in trap_titles
     assert "mobitel" in trap_titles or "carrier" in trap_titles
+
+    gate = next(w for w in widgets if w["widget_type"] == "carrier_gate")
+    assert gate["evidence"] == "audited"
+    assert "bus" in gate["stay_home_rule"].lower()
+    assert any("mobitel" in line["rings_on"].lower() for line in gate["lines"])
 
 
 def test_chat_stream_endpoint_emits_persona_and_genui():
     with client.stream(
         "POST",
         "/api/chat/stream",
-        json={"session_id": "eval-1", "message": "How do I get my A/L certificate attested by Foreign Ministry?", "language": "en"},
+        json={
+            "session_id": "eval-1",
+            "message": "I went to the Exam Department and got a receipt to get my A/L certificate attested. The phone numbers don't work and 1919 confused me.",
+            "language": "en",
+        },
     ) as resp:
         assert resp.status_code == 200
         body = "".join(resp.iter_text())
         assert "event: persona_state" in body
         assert "event: genui_widget" in body
         assert "event: text_delta" in body
+        assert "carrier_gate" in body
+        assert "ADK service_navigator matched an audited workflow" in body
         assert "As an AI" not in body
 
 
@@ -127,6 +140,8 @@ def test_open_world_arbitrary_workload_emits_genui():
         assert "event: genui_widget" in body
         assert '"widget_type": "journey_planner"' in body
         assert '"widget_type": "official_links"' in body
+        assert '"evidence": "unknown"' in body or '"evidence": "search_grounded"' in body
+        assert "ADK ralahami_coordinator" in body
         assert "As an AI" not in body
 
 
@@ -205,6 +220,70 @@ def test_validated_response_and_suspicious_report_lifecycle():
     )
     assert admin_res.status_code == 200
     assert admin_res.json()["status"] == "updated"
+
+
+def test_search_grounded_traps_are_not_fake_citizen_reports():
+    from app.schemas.civic import LanguageCode
+    from app.schemas.genui import EvidenceLevel
+    from app.services.language import build_catalog_fallback_intro
+    from app.services.open_world_service import (
+        DynamicCivicPlan,
+        DynamicStepSchema,
+        DynamicTrapSchema,
+        dynamic_plan_to_genui_widgets,
+    )
+    from app.agents.adk_agents import create_ralahami_adk_coordinator
+
+    plan = DynamicCivicPlan(
+        service_slug="epf-refund",
+        service_title="EPF refund",
+        ralahami_intro="Confirm the fee on the official page.",
+        total_estimated_time="Verify",
+        estimated_cost="Verify on the official page",
+        steps=[
+            DynamicStepSchema(
+                step_number=1,
+                title="Check the Labour Department page",
+                department="Department of Labour",
+                location="Online first",
+                maps_query="Department of Labour Sri Lanka",
+                estimated_time="10 mins",
+                fee_lkr="Verify on the official page",
+                required_documents=["NIC"],
+                instructions="Open the official page before travelling.",
+            )
+        ],
+        traps=[
+            DynamicTrapSchema(
+                title="Token cutoff",
+                severity="medium",
+                description="Queues can close early.",
+                workaround="Go early and confirm the day before.",
+                department="Department of Labour",
+            )
+        ],
+        contacts=[],
+        follow_up_questions=["Do I need a Grama Niladhari letter?"],
+    )
+    widgets = dynamic_plan_to_genui_widgets(plan, EvidenceLevel.SEARCH_GROUNDED)
+    trap = next(w for w in widgets if w["widget_type"] == "trap_alert")
+    assert trap["evidence"] == "search_grounded"
+    assert trap["traps"][0]["verified_citizens"] == 0
+
+    sinhala = build_catalog_fallback_intro(
+        "මට බත්තරමුල්ලේ රස්තියාදු වුණා. නොම්බර වැඩ නෑ.",
+        LanguageCode.SI,
+        "A/L attestation",
+        True,
+    )
+    assert "කලබල" in sinhala
+
+    coordinator = create_ralahami_adk_coordinator()
+    assert coordinator.name == "ralahami_coordinator"
+    assert sorted(agent.name for agent in coordinator.sub_agents) == [
+        "service_navigator",
+        "transparency_auditor",
+    ]
 
 
 @pytest.mark.asyncio

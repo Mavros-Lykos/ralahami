@@ -8,9 +8,12 @@ from app.data.processes import PROCESS_CATALOG, find_matching_process
 from app.data.time_and_reviews import get_time_and_reviews
 from app.schemas.civic import GovServiceProcess
 from app.schemas.genui import (
+    CarrierGatePayload,
+    CarrierLine,
     CounterPhrasePayload,
     DecisionOption,
     DecisionTriagePayload,
+    EvidenceLevel,
     FollowUpSuggestionsPayload,
     JourneyPlannerPayload,
     OfficeRouteMapPayload,
@@ -57,6 +60,59 @@ def get_citizen_flags_for_service(service_id: str) -> list[dict]:
     """Fetch live citizen-reported broken links, dead numbers, and traps for a government service."""
     flags = store.list_flags(service_id=service_id)
     return [f.model_dump() for f in flags]
+
+
+_CARRIER_WORDS = ("mobitel", "dialog", "hutch", "airtel")
+
+
+def _carrier_line(label: str, detail: str, phone: Optional[str] = None) -> Optional[CarrierLine]:
+    low = detail.lower()
+    if not any(word in low for word in _CARRIER_WORDS):
+        return None
+    fails = [name for name in ("Dialog", "Hutch", "Airtel") if name.lower() in low]
+    rings_on = "Mobitel" if "mobitel" in low else "Not stated"
+    fails_on = ", ".join(fails) if fails else "Other networks, or it never rings"
+    return CarrierLine(label=label, phone=phone, rings_on=rings_on, fails_on=fails_on, detail=detail)
+
+
+def build_carrier_gate(proc: GovServiceProcess, branch) -> Optional[dict]:
+    """A stay-home card when a published number only rings on one Sri Lankan SIM."""
+    lines: list[CarrierLine] = []
+    seen: set[str] = set()
+    for trap in branch.traps:
+        line = _carrier_line(trap.title, f"{trap.description} {trap.workaround}")
+        if line and line.label not in seen:
+            seen.add(line.label)
+            lines.append(line)
+    for contact in branch.contacts:
+        if not contact.carrier_note:
+            continue
+        line = _carrier_line(contact.label, contact.carrier_note, contact.phone)
+        if line and line.label not in seen:
+            seen.add(line.label)
+            lines.append(line)
+    if not lines:
+        return None
+
+    if proc.service_id == "al-certificate-attestation":
+        stay = (
+            "If your SIM is Dialog, Hutch, or Airtel, the number on the Exam Department receipt may never ring. "
+            "Do not get on the bus until the Foreign Ministry appointment exists. The QR for that appointment is on the office wall, not on the receipt."
+        )
+    else:
+        stay = (
+            "If the only phone number you have fails on your SIM, stay home. "
+            "A dead number is not a reason to spend the bus fare."
+        )
+    note = f"Hand-audited file. Last checked {proc.last_verified}."
+    return CarrierGatePayload(
+        service_id=proc.service_id,
+        headline="Will this number ring on your SIM?",
+        stay_home_rule=stay,
+        lines=lines,
+        evidence=EvidenceLevel.AUDITED,
+        evidence_note=note,
+    ).model_dump()
 
 
 def build_genui_widgets_for_process(
@@ -113,12 +169,23 @@ def build_genui_widgets_for_process(
         elif any(k in q_lower for k in ["2001", "online", "digital", "direct"]):
             selected_branch = proc.branches[0]
 
+    audit_note = (
+        f"Hand-audited file. Last checked {proc.last_verified}. "
+        "A model is not allowed to replace these steps."
+    )
+
+    carrier_gate = build_carrier_gate(proc, selected_branch)
+    if carrier_gate:
+        widgets.append(carrier_gate)
+
     # Always surface Traps FIRST (stress-relief & anti-wasted-trip protection)
     if selected_branch.traps:
         widgets.append(
             TrapAlertPayload(
                 service_id=proc.service_id,
                 traps=selected_branch.traps,
+                evidence=EvidenceLevel.AUDITED,
+                evidence_note=audit_note,
             ).model_dump()
         )
 
@@ -134,6 +201,8 @@ def build_genui_widgets_for_process(
             estimated_cost=total_cost,
             steps=selected_branch.steps,
             last_verified=proc.last_verified,
+            evidence=EvidenceLevel.AUDITED,
+            evidence_note=audit_note,
         ).model_dump()
     )
 
@@ -153,13 +222,19 @@ def build_genui_widgets_for_process(
             service_id=proc.service_id,
             department=selected_branch.steps[-1].department if selected_branch.steps else proc.category,
             contacts=enriched_contacts,
+            evidence=EvidenceLevel.AUDITED,
+            evidence_note=audit_note,
         ).model_dump()
     )
 
     # Time Allocation Timeline & Google Reviews Crowd Reality Check
     time_reviews = get_time_and_reviews(proc.service_id, selected_branch.branch_id)
     if time_reviews:
-        widgets.append(time_reviews.model_dump())
+        widgets.append(
+            time_reviews.model_copy(
+                update={"evidence": EvidenceLevel.AUDITED, "evidence_note": audit_note}
+            ).model_dump()
+        )
 
     # OpenStreetMap Multi-Office Route Map (when steps map to real public buildings)
     stops = extract_office_stops(selected_branch.steps)
@@ -205,6 +280,8 @@ def build_genui_widgets_for_process(
             appointment_portal=next((s.appointment_url for s in selected_branch.steps if s.appointment_required and s.appointment_url), None),
             checklist_items=all_docs,
             emergency_fallback="If a receipt phone number fails, do NOT travel unbooked — check eChannelling or Ralahami's Transparency Board first.",
+            evidence=EvidenceLevel.AUDITED,
+            evidence_note=audit_note,
         ).model_dump()
     )
 

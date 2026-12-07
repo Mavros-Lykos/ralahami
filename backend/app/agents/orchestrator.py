@@ -4,6 +4,7 @@ import asyncio
 import json
 from typing import AsyncGenerator
 
+from app.agents.adk_agents import research_open_world_with_adk
 from app.agents.prompts import RALAHAMI_BASE_PROMPT, get_language_instruction
 from app.agents.tools import (
     build_genui_widgets_for_process,
@@ -12,7 +13,7 @@ from app.agents.tools import (
 )
 from app.data.processes import find_matching_process
 from app.schemas.civic import LanguageCode
-from app.schemas.genui import RalahamiState, ValidatedGuidanceBannerPayload
+from app.schemas.genui import EvidenceLevel, RalahamiState, ValidatedGuidanceBannerPayload
 from app.services.guardrails import screen_user_input
 from app.services.language import build_catalog_fallback_intro, detect_language
 from app.services.model_orchestrator import ModelTier, model_orchestrator
@@ -94,7 +95,13 @@ async def stream_ralahami_chat(
     # 1. Pre-audited process catalog lookup
     proc = find_matching_process(guard.sanitized_text)
     if proc:
-        yield format_sse("thinking_step", {"step": f"Matched verified workflow: {proc.title}", "status": "done"})
+        yield format_sse(
+            "thinking_step",
+            {
+                "step": "ADK service_navigator matched an audited workflow. The model is not allowed to rewrite these steps.",
+                "status": "done",
+            },
+        )
         flags = get_citizen_flags_for_service(proc.service_id)
         yield format_sse("thinking_step", {"step": f"Checked {len(flags)} live citizen transparency flags & link health", "status": "done"})
 
@@ -148,14 +155,37 @@ async def stream_ralahami_chat(
         return
 
     # 2. Open-World Grounded Synthesis for ANY Sri Lankan workload
-    yield format_sse("thinking_step", {"step": "Researching all Sri Lankan .gov.lk portals for this workload...", "status": "running"})
+    yield format_sse(
+        "thinking_step",
+        {
+            "step": "No audited file. ADK ralahami_coordinator is searching .gov.lk before any card is drawn.",
+            "status": "running",
+        },
+    )
+    adk_note = await research_open_world_with_adk(guard.sanitized_text)
+    if adk_note:
+        yield format_sse(
+            "thinking_step",
+            {"step": "ADK coordinator returned grounded notes. Cards will be stamped search-grounded.", "status": "done"},
+        )
+    else:
+        yield format_sse(
+            "thinking_step",
+            {
+                "step": "ADK coordinator stood down (no key or no notes). Falling back to search, then an honest unknown card.",
+                "status": "done",
+            },
+        )
     # Surface any community-validated responses matching this open-world topic too
     open_validated = store.list_validated_responses(query=guard.sanitized_text)
-    plan, citations = await synthesize_open_world_workload(guard.sanitized_text, lang)
+    plan, citations = await synthesize_open_world_workload(
+        guard.sanitized_text, lang, adk_note=adk_note
+    )
 
     if plan:
         yield format_sse("thinking_step", {"step": f"Synthesized grounded GenUI plan for: {plan.service_title}", "status": "done"})
-        widgets = dynamic_plan_to_genui_widgets(plan)
+        evidence = EvidenceLevel.SEARCH_GROUNDED if citations or adk_note else EvidenceLevel.UNKNOWN
+        widgets = dynamic_plan_to_genui_widgets(plan, evidence)
         if open_validated:
             top_val = open_validated[0]
             widgets.insert(

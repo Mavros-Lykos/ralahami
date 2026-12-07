@@ -15,6 +15,7 @@ from app.schemas.civic import (
     TrapWarning,
 )
 from app.schemas.genui import (
+    EvidenceLevel,
     FollowUpSuggestionsPayload,
     GoogleReviewInsight,
     JourneyPlannerPayload,
@@ -24,6 +25,15 @@ from app.schemas.genui import (
     TimeBlockItem,
     TrapAlertPayload,
 )
+
+_EVIDENCE_NOTES = {
+    EvidenceLevel.SEARCH_GROUNDED: (
+        "Search-grounded. Confirm the fee and the phone on the cited page before you travel."
+    ),
+    EvidenceLevel.UNKNOWN: (
+        "Not an audited file. Do not travel on a guessed fee or phone number."
+    ),
+}
 from app.services.model_orchestrator import ModelTier, model_orchestrator
 
 
@@ -89,13 +99,15 @@ class DynamicCivicPlan(BaseModel):
 
 
 async def synthesize_open_world_workload(
-    query: str, lang: LanguageCode
+    query: str,
+    lang: LanguageCode,
+    adk_note: str | None = None,
 ) -> tuple[DynamicCivicPlan | None, list[dict]]:
     """Ground any Sri Lankan workload on .gov.lk via Google Search, using TTL cache + backup models."""
     if not model_orchestrator.is_configured():
         return None, []
 
-    cache_key = f"{lang.value}:{query}"
+    cache_key = f"{lang.value}:{query}:{'adk' if adk_note else 'search'}"
     cached = model_orchestrator.get_cached("open_world", cache_key)
     if cached is not None:
         return cached
@@ -105,42 +117,48 @@ async def synthesize_open_world_workload(
 
         system_inst = f"{RALAHAMI_BASE_PROMPT}\n{get_language_instruction(lang)}"
 
-        # Stage 1 (FAST tier): Google Search Grounding on .gov.lk & public reviews
-        research_prompt = (
-            f"A Sri Lankan citizen needs help with this government/civic workload: '{query}'.\n"
-            "Search official Sri Lankan government portals (.gov.lk, gic.gov.lk, departmental portals) AND "
-            "public Google Maps reviews / Reddit / Sri Lankan citizen experience posts to find:\n"
-            "1. Exact department(s), ministry, or Divisional Secretariat / Grama Niladhari involved.\n"
-            "2. Step-by-step workflow (online portal vs in-person visit), required documents, fees (or 'Verify at counter'), and hours.\n"
-            "3. Realistic time allocation breakdown (queue time, counter time, processing days) & recommended arrival time.\n"
-            "4. Google Reviews & visitor feedback: common queue bottlenecks, token cutoffs, or counter complaints.\n"
-            "5. Official URLs and phone numbers ONLY if directly found in search results."
-        )
-        grounded_resp, _ = await model_orchestrator.generate_with_fallback(
-            tier=ModelTier.FAST,
-            contents=research_prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=system_inst,
-                temperature=0.2,
-                tools=[types.Tool(google_search=types.GoogleSearch())],
-            ),
-        )
-
         citations: list[dict] = []
-        if grounded_resp.candidates and grounded_resp.candidates[0].grounding_metadata:
-            gm = grounded_resp.candidates[0].grounding_metadata
-            for chunk in getattr(gm, "grounding_chunks", []) or []:
-                web = getattr(chunk, "web", None)
-                if web and getattr(web, "uri", None):
-                    citations.append({"title": web.title or web.uri, "url": web.uri})
+        if adk_note:
+            grounded_text = adk_note
+            for found in re.findall(r"https?://[^\s)>\"]+", adk_note):
+                citations.append({"title": found, "url": found})
+        else:
+            # Stage 1 (FAST tier): Google Search Grounding on .gov.lk & public reviews
+            research_prompt = (
+                f"A Sri Lankan citizen needs help with this government/civic workload: '{query}'.\n"
+                "Search official Sri Lankan government portals (.gov.lk, gic.gov.lk, departmental portals) AND "
+                "public Google Maps reviews / Reddit / Sri Lankan citizen experience posts to find:\n"
+                "1. Exact department(s), ministry, or Divisional Secretariat / Grama Niladhari involved.\n"
+                "2. Step-by-step workflow (online portal vs in-person visit), required documents, fees (or 'Verify at counter'), and hours.\n"
+                "3. Realistic time allocation breakdown (queue time, counter time, processing days) & recommended arrival time.\n"
+                "4. Google Reviews & visitor feedback: common queue bottlenecks, token cutoffs, or counter complaints.\n"
+                "5. Official URLs and phone numbers ONLY if directly found in search results."
+            )
+            grounded_resp, _ = await model_orchestrator.generate_with_fallback(
+                tier=ModelTier.FAST,
+                contents=research_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_inst,
+                    temperature=0.2,
+                    tools=[types.Tool(google_search=types.GoogleSearch())],
+                ),
+            )
+            grounded_text = grounded_resp.text or ""
+            if grounded_resp.candidates and grounded_resp.candidates[0].grounding_metadata:
+                gm = grounded_resp.candidates[0].grounding_metadata
+                for chunk in getattr(gm, "grounding_chunks", []) or []:
+                    web = getattr(chunk, "web", None)
+                    if web and getattr(web, "uri", None):
+                        citations.append({"title": web.title or web.uri, "url": web.uri})
 
         # Stage 2 (LITE tier — ultra-cheap JSON structuring): convert grounded notes to DynamicCivicPlan
         struct_prompt = (
             f"Citizen query: {query}\n\n"
-            f"Grounded Research Findings:\n{grounded_resp.text or ''}\n\n"
+            f"Grounded Research Findings:\n{grounded_text}\n\n"
             f"Verified Source URLs:\n{json.dumps(citations, ensure_ascii=False)}\n\n"
             "Convert this into a structured, actionable Ralahami Journey Plan JSON. "
-            "CRITICAL: Never invent phone numbers or URLs not present in the research findings."
+            "CRITICAL: Never invent phone numbers or URLs not present in the research findings. "
+            "If a fee or phone was not in the findings, write 'Verify on the official page' instead of a number."
         )
         struct_resp, _ = await model_orchestrator.generate_with_fallback(
             tier=ModelTier.LITE,
@@ -160,9 +178,13 @@ async def synthesize_open_world_workload(
         return None, []
 
 
-def dynamic_plan_to_genui_widgets(plan: DynamicCivicPlan) -> list[dict]:
+def dynamic_plan_to_genui_widgets(
+    plan: DynamicCivicPlan,
+    evidence: EvidenceLevel = EvidenceLevel.SEARCH_GROUNDED,
+) -> list[dict]:
     """Convert a DynamicCivicPlan into validated GenUI widget payloads."""
     widgets: list[dict] = []
+    note = _EVIDENCE_NOTES.get(evidence, _EVIDENCE_NOTES[EvidenceLevel.SEARCH_GROUNDED])
 
     if plan.traps:
         traps = [
@@ -172,12 +194,19 @@ def dynamic_plan_to_genui_widgets(plan: DynamicCivicPlan) -> list[dict]:
                 title=t.title,
                 description=t.description,
                 workaround=t.workaround,
-                verified_citizens=1,
+                verified_citizens=0,
                 department=t.department,
             )
             for i, t in enumerate(plan.traps)
         ]
-        widgets.append(TrapAlertPayload(service_id=plan.service_slug, traps=traps).model_dump())
+        widgets.append(
+            TrapAlertPayload(
+                service_id=plan.service_slug,
+                traps=traps,
+                evidence=evidence,
+                evidence_note=note,
+            ).model_dump()
+        )
 
     steps = [
         ProcessStep(
@@ -205,7 +234,9 @@ def dynamic_plan_to_genui_widgets(plan: DynamicCivicPlan) -> list[dict]:
             total_estimated_time=plan.total_estimated_time,
             estimated_cost=plan.estimated_cost,
             steps=steps,
-            last_verified="Live Grounded Today",
+            last_verified="Live search today" if evidence == EvidenceLevel.SEARCH_GROUNDED else "Not audited",
+            evidence=evidence,
+            evidence_note=note,
         ).model_dump()
     )
 
@@ -250,6 +281,8 @@ def dynamic_plan_to_genui_widgets(plan: DynamicCivicPlan) -> list[dict]:
                     )
                     for rev in plan.google_reviews
                 ],
+                evidence=evidence,
+                evidence_note=note,
             ).model_dump()
         )
 
@@ -277,6 +310,8 @@ def dynamic_plan_to_genui_widgets(plan: DynamicCivicPlan) -> list[dict]:
             service_id=plan.service_slug,
             department=steps[-1].department if steps else plan.service_title,
             contacts=contacts,
+            evidence=evidence,
+            evidence_note=note,
         ).model_dump()
     )
 
@@ -295,6 +330,8 @@ def dynamic_plan_to_genui_widgets(plan: DynamicCivicPlan) -> list[dict]:
             appointment_portal=next((s.appointment_url for s in steps if s.appointment_required and s.appointment_url), None),
             checklist_items=all_docs or ["Original NIC + 2 photocopies", "Any relevant certificates/receipts"],
             emergency_fallback="If any link or phone fails, flag it on Ralahami's Radar and verify via gic.gov.lk.",
+            evidence=evidence,
+            evidence_note=note,
         ).model_dump()
     )
 
@@ -366,29 +403,32 @@ def build_offline_open_world_scaffold(query: str, lang: LanguageCode) -> tuple[s
                 TrapWarning(
                     id="open-world-key-notice",
                     severity="medium",
-                    title="Enable Live Gemini Grounding for Specific Department Steps",
+                    title="This workload is not in the audited files",
                     description=(
-                        f"'{clean_q}' is outside the 6 pre-audited offline workflows, and live Gemini API Search "
-                        "is currently inactive (no GEMINI_API_KEY configured on the server)."
+                        f"'{clean_q}' is outside the six hand-audited workflows, and live search "
+                        "is off on this server. Ralahami will not invent a fee or a phone number."
                     ),
                     workaround=(
-                        "Add your free Google AI Studio GEMINI_API_KEY in backend/.env so Ralahami can search "
-                        ".gov.lk live and synthesize exact steps, fees, and traps for ANY Sri Lankan workload — "
-                        "or use the direct site:.gov.lk search & GIC checklist below right now."
+                        "Use the site:.gov.lk link below, or set GEMINI_API_KEY so the Google ADK "
+                        "coordinator can search official pages. Until then, treat every fee as unknown."
                     ),
                     verified_citizens=0,
-                    department="Ralahami Open-World Grounding",
+                    department="Ralahami",
                 )
             ],
+            evidence=EvidenceLevel.UNKNOWN,
+            evidence_note=_EVIDENCE_NOTES[EvidenceLevel.UNKNOWN],
         ).model_dump(),
         JourneyPlannerPayload(
             service_id=slug,
             service_title=f"Civic Guide: {clean_q[:60]}",
-            branch_label="Universal Sri Lankan Civic Verification Workflow",
+            branch_label="Check the official page before you travel",
             total_estimated_time="Verify portal first (saves 1–2 wasted trips)",
-            estimated_cost="Check official .gov.lk tariff",
+            estimated_cost="Unknown until the official page says so",
             steps=steps,
-            last_verified="Open-World Scaffold",
+            last_verified="Not audited",
+            evidence=EvidenceLevel.UNKNOWN,
+            evidence_note=_EVIDENCE_NOTES[EvidenceLevel.UNKNOWN],
         ).model_dump(),
         TimeAndReviewsPayload(
             service_id=slug,
@@ -410,10 +450,14 @@ def build_offline_open_world_scaffold(query: str, lang: LanguageCode) -> tuple[s
                     ],
                 )
             ],
+            evidence=EvidenceLevel.UNKNOWN,
+            evidence_note=_EVIDENCE_NOTES[EvidenceLevel.UNKNOWN],
         ).model_dump(),
         OfficialLinksPayload(
             service_id=slug,
             department="Sri Lanka e-Government Gateway",
+            evidence=EvidenceLevel.UNKNOWN,
+            evidence_note=_EVIDENCE_NOTES[EvidenceLevel.UNKNOWN],
             contacts=[
                 OfficialContact(
                     label="Search .gov.lk directly for this workload",

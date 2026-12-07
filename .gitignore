@@ -19,3 +19,6 @@ frontend/.env
 .DS_Store
 Thumbs.db
 
+# Build junk
+*.tsbuildinfo
+

@@ -1,52 +1,57 @@
-# Ralahami (රාළහාමි · ராளஹாமி) — Sri Lanka Civic Companion
+# Ralahami (රාළහාමි · ராளஹாமி)
 
-> **"No more wasted days at Battaramulla. Ask Ralahami first."**
+Sri Lanka civic companion for DevFest Sri Lanka 2026, AI Kasthiram, Government Digitalisation.
 
-Built for **DevFest Sri Lanka 2026 — AI Kasthiram** (Track: *Government Digitalisation*).
+Ask Ralahami before you pay the bus fare. A hand-audited government journey is stamped **Hand-audited**. A live search is stamped **Search-grounded**. A workload with no file and no search is stamped **Unknown**, and the app refuses to invent a fee.
 
----
+## What a judge should see
 
-## Why Ralahami Exists
-Every Sri Lankan citizen has faced the same broken bureaucracy: conflicting instructions, dead phone numbers printed on receipts (that only connect on one mobile carrier), appointment QR codes hidden inside office walls, and confusing `.gov.lk` websites.
+Open the home page and use **A/L Certificate → Foreign Ministry**.
 
-**Ralahami** replaces generic "AI assistant" chatbots with a warm, street-smart, trilingual (**English / සිංහල / தமிழ்**) Sri Lankan civic companion that handles **any** government workload:
-1. **Verified `.gov.lk` & Open-World Grounded Workflows**: Pre-audited workflows (e.g., 2001+ Direct-to-MFA online A/L attestation vs. pre-2001/physical stamp Pelawatta → eChannelling → Suhurupaya 16th Floor) plus **Open-World Grounded GenUI** for any Sri Lankan ministry, tax, EPF, ROC, or land workload.
-2. **9 Schema-Driven Generative UI (GenUI) Cards**: Interactive Decision Triage pills, Trap Alerts, Bag-Packing Journey Planners (with `.ics` calendar & WhatsApp checklist export), OpenStreetMap Office Route Maps, Trilingual Counter Phrases (`speechSynthesis` read-aloud), Live `.gov.lk` Link Health Badges, Receipt Diagnosis, Offline Pre-Visit Passes, and Follow-Up Chips.
-3. **Zero-Leak Privacy by Design**: Unconditional NIC/Passport/Mobile/Email/Card masking (`guardrails.py`), RAM-only receipt scanning (`POST /api/scan-document`), zero server chat logging, and 1-tap client device wipe.
-4. **Civic Accountability (`/transparency` & `/admin`)**: Live `.gov.lk` portal health probing, citizen-reported broken numbers/links, and a token-gated Zero-PII Moderator Console (`/admin`).
+1. The first card asks whether the receipt number will ring on your SIM. Dialog, Hutch, and Airtel often fail. Mobitel sometimes connects. The appointment QR is on the office wall, not on the paper.
+2. Trap, journey, map, counter phrase, and readiness pass cards follow, each stamped with the audited file and the date it was last checked.
+3. The counter card is meant to be shown to the clerk. Sinhala and Tamil are on the screen. Spoken audio is only a helper.
+4. Share the checklist to WhatsApp, or save the pass on the device.
 
----
+Six workflows are hand-audited: A/L attestation, passport, NIC, driving licence, police clearance, birth certificate. Anything else goes through the Google ADK coordinator (`service_navigator` + `transparency_auditor`) when `GEMINI_API_KEY` is set, then through Gemini Search. If neither runs, the card says the fee is unknown.
 
-## Running Locally
+Audited steps are drawn from those files. The model is not allowed to rewrite them.
 
-### 1. Backend (Python FastAPI + Google ADK)
+## Run locally
+
+Backend:
+
 ```powershell
-cd d:\Projects\devfest2026\backend
+cd backend
 copy .env.example .env
-# Add your GEMINI_API_KEY in .env (from Google AI Studio)
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
 ```
 
-Run evaluation & privacy regression tests:
-```powershell
-cd d:\Projects\devfest2026\backend
-.\.venv\Scripts\python.exe -m pytest -v
-```
+Put a Gemini API key in `backend/.env` for live search, receipt reading, and the ADK coordinator. The six audited journeys still run without it.
 
-### 2. Frontend (Next.js 15 PWA on Bun)
+Frontend:
+
 ```powershell
-cd d:\Projects\devfest2026\frontend
+cd frontend
 bun install
 bun run dev
 ```
 
-Or launch **both** Backend (`:8000`) and Frontend (`:3000`) together from the project root with Bun:
-```powershell
-cd d:\Projects\devfest2026
-bun run dev
-```
-- Citizen Workspace: `http://localhost:3000`
-- Broken Gov Radar: `http://localhost:3000/transparency`
-- Moderator Console: `http://localhost:3000/admin` (default dev token: `ralahami-civic-admin`)
+Or both from the repo root: `bun run dev`.
 
-See [PROJECT_REPORT.md](./PROJECT_REPORT.md) for the complete file inventory and end-to-end testing checklist.
+- Citizen workspace: http://localhost:3000
+- Broken Gov Radar: http://localhost:3000/transparency
+- Moderator console: http://localhost:3000/admin (dev token `ralahami-civic-admin`)
+
+Tests:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+## Privacy
+
+NIC, passport, mobile, email, and card numbers are masked before a model sees them. Receipt photos are processed in memory and not stored. The moderator console does not show chat transcripts.
+
+Do not commit `backend/.env` or a Firebase admin SDK JSON. Both are gitignored.

@@ -48,7 +48,7 @@ export function ValidatedBannerCard({ data }: { data: ValidatedBannerData }) {
           <BadgeCheck className="w-5 h-5 text-[#15803D] shrink-0" />
           <div>
             <p className="text-xs font-extrabold text-[#14532D]">
-              Community-Validated Guide · Confirmed by {helpfulCount} citizens
+              Community-Validated Guide · {helpfulCount} helpful marks
             </p>
             <p className="text-[11px] text-[#166534] inline-flex items-center gap-1">
               <CalendarCheck2 className="w-3 h-3" />

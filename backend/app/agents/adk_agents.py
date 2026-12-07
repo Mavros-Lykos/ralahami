@@ -1,5 +1,8 @@
 """Google ADK multi-agent hierarchy for Ralahami Civic Companion (supports ANY workload)."""
 
+import asyncio
+import uuid
+
 from app.agents.prompts import RALAHAMI_BASE_PROMPT
 from app.agents.tools import get_citizen_flags_for_service, lookup_gov_service
 from app.config import settings
@@ -44,3 +47,68 @@ def create_ralahami_adk_coordinator():
         sub_agents=[navigator_agent, transparency_agent],
     )
     return coordinator
+
+
+async def research_open_world_with_adk(query: str) -> str | None:
+    """Run the ADK coordinator when a workload is outside the audited files.
+
+    Returns None immediately when no API key is configured, so the audited
+    demo path never waits on a model.
+    """
+    if not settings.gemini_api_key:
+        return None
+    try:
+        from google.adk.runners import Runner
+        from google.adk.sessions import InMemorySessionService
+        from google.genai import types
+
+        coordinator = create_ralahami_adk_coordinator()
+        session_service = InMemorySessionService()
+        session_id = uuid.uuid4().hex
+        await session_service.create_session(
+            app_name="ralahami",
+            user_id="citizen",
+            session_id=session_id,
+        )
+        runner = Runner(
+            app_name="ralahami",
+            agent=coordinator,
+            session_service=session_service,
+        )
+        message = types.Content(
+            role="user",
+            parts=[
+                types.Part(
+                    text=(
+                        "A Sri Lankan citizen needs help. Call lookup_gov_service first. "
+                        "If that file does not cover the workload, use google_search on official "
+                        ".gov.lk pages only. Never invent a phone number or a fee. "
+                        f"Workload: {query}"
+                    )
+                )
+            ],
+        )
+
+        chunks: list[str] = []
+
+        async def collect() -> None:
+            async for event in runner.run_async(
+                user_id="citizen",
+                session_id=session_id,
+                new_message=message,
+            ):
+                if not event.is_final_response():
+                    continue
+                content = getattr(event, "content", None)
+                if not content or not content.parts:
+                    continue
+                for part in content.parts:
+                    text = getattr(part, "text", None)
+                    if text:
+                        chunks.append(text)
+
+        await asyncio.wait_for(collect(), timeout=22)
+        text = "\n".join(chunks).strip()
+        return text or None
+    except Exception:
+        return None
