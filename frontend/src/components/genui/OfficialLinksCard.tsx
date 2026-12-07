@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { GenUIWidgetSchema, LanguageCode } from "@/lib/genui-schemas";
 import { ExternalLink, Flag, Phone } from "lucide-react";
 import { FlagBrokenModal } from "@/components/FlagBrokenModal";
+import { EvidenceStamp } from "./EvidenceStamp";
 
 type OfficialLinksData = Extract<
   ReturnType<typeof GenUIWidgetSchema.parse>,
@@ -37,9 +38,12 @@ export function OfficialLinksCard({
 
   return (
     <div className="rounded-2xl border border-[#D6CFC0] bg-white p-4 shadow-sm">
+      <EvidenceStamp evidence={data.evidence} note={data.evidence_note} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-bold text-[#1C1917]">
-          Verified Portals & Phone Reality Check
+          {data.evidence === "audited"
+            ? "Audited portals and phone check"
+            : "Links to confirm before you travel"}
         </h4>
         <button
           onClick={() => setFlagTarget("")}

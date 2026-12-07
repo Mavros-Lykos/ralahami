@@ -17,7 +17,11 @@ export function CounterPhraseCard({ data }: { data: CounterPhraseData }) {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang;
-    utter.rate = 0.95;
+    utter.rate = 0.92;
+    const voice = window.speechSynthesis
+      .getVoices()
+      .find((item) => item.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
+    if (voice) utter.voice = voice;
     window.speechSynthesis.speak(utter);
   };
 
@@ -40,6 +44,9 @@ export function CounterPhraseCard({ data }: { data: CounterPhraseData }) {
         </h4>
       </div>
       <p className="mt-1 text-xs text-[#57534E]">{data.context_note}</p>
+      <p className="mt-1 text-[11px] text-[#57534E]">
+        Show this screen to the clerk. If the spoken voice sounds wrong, the words on the card are the instruction.
+      </p>
 
       <div className="mt-3 space-y-3">
         {data.phrases.map((p, idx) => (

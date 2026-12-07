@@ -15,6 +15,7 @@ import { CounterPhraseCard } from "./genui/CounterPhraseCard";
 import { OfficeRouteMapCard } from "./genui/OfficeRouteMapCard";
 import { ValidatedBannerCard } from "./genui/ValidatedBannerCard";
 import { TimeAndReviewsCard } from "./genui/TimeAndReviewsCard";
+import { CarrierGateCard } from "./genui/CarrierGateCard";
 
 interface GenUIRendererProps {
   rawWidget: unknown;
@@ -51,6 +52,7 @@ export function GenUIRenderer({
         {widget.widget_type === "decision_triage" && (
           <DecisionTriageCard data={widget} onSelect={onQuickPrompt} />
         )}
+        {widget.widget_type === "carrier_gate" && <CarrierGateCard data={widget} />}
         {widget.widget_type === "trap_alert" && <TrapAlertCard data={widget} />}
         {widget.widget_type === "journey_planner" && (
           <JourneyPlannerCard data={widget} />

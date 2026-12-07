@@ -1,6 +1,6 @@
 // Cross-platform Bun monorepo dev launcher: runs Python FastAPI + Next.js (Bun) together.
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const isWin = process.platform === "win32";
 const venvPython = join(
@@ -9,7 +9,7 @@ const venvPython = join(
   isWin ? "Scripts" : "bin",
   isWin ? "python.exe" : "python"
 );
-const pythonCmd = existsSync(venvPython) ? venvPython : "python";
+const pythonCmd = existsSync(venvPython) ? resolve(venvPython) : "python";
 
 console.log("🚀 Starting Ralahami Backend (FastAPI + Google ADK) on :8000...");
 const backend = Bun.spawn([pythonCmd, "-m", "uvicorn", "app.main:app", "--reload", "--port", "8000"], {

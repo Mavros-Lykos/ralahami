@@ -23,7 +23,33 @@ def build_catalog_fallback_intro(
     """Warm, stress-relieving Ralahami intro when Gemini LLM narrative is unavailable."""
     q = query.lower()
     is_frustrated = any(
-        w in q for w in ["waste", "day", "1919", "broken", "not working", "mobitel", "qr", "wall", "stuck", "confused", "lost"]
+        w in q
+        for w in [
+            "waste",
+            "wasted",
+            "day",
+            "1919",
+            "broken",
+            "not working",
+            "mobitel",
+            "qr",
+            "wall",
+            "stuck",
+            "confused",
+            "lost",
+            "aiyo",
+            "aiyoo",
+            "රස්තියාදු",
+            "කලබල",
+            "වැඩ නෑ",
+            "නොම්බර",
+            "බත්තරමුල්ල",
+            "අහිමි",
+            "வீண்",
+            "வேலை செய்யல",
+            "எண்",
+            "குழப்பம்",
+        ]
     )
 
     if lang == LanguageCode.SI:

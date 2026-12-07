@@ -17,6 +17,7 @@ import {
   buildWhatsAppChecklistUrl,
   downloadCalendarReminder,
 } from "@/lib/exports";
+import { EvidenceStamp } from "./EvidenceStamp";
 
 type JourneyPlannerData = Extract<
   ReturnType<typeof GenUIWidgetSchema.parse>,
@@ -58,8 +59,17 @@ export function JourneyPlannerCard({ data }: { data: JourneyPlannerData }) {
     <div className="rounded-2xl border border-[#D6CFC0] bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#EFE7D6] pb-3">
         <div>
+          <EvidenceStamp evidence={data.evidence} note={data.evidence_note} />
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D3E]">
-            Verified Journey Plan
+            {data.evidence === "audited"
+              ? "Hand-audited journey"
+              : data.evidence === "search_grounded"
+                ? "Search-grounded draft"
+                : data.evidence === "citizen_reported"
+                  ? "Citizen-reported journey"
+                  : "Not audited"}
+            {" · "}
+            {data.last_verified}
           </span>
           <h4 className="text-base font-bold text-[#1C1917]">
             {data.branch_label}

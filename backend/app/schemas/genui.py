@@ -16,6 +16,15 @@ class RalahamiState(str, Enum):
     READY = "ready"
 
 
+class EvidenceLevel(str, Enum):
+    """How a card earned the right to sound sure."""
+
+    AUDITED = "audited"
+    SEARCH_GROUNDED = "search_grounded"
+    CITIZEN_REPORTED = "citizen_reported"
+    UNKNOWN = "unknown"
+
+
 class DecisionOption(BaseModel):
     id: str
     label: str
@@ -41,12 +50,16 @@ class JourneyPlannerPayload(BaseModel):
     estimated_cost: str
     steps: list[ProcessStep]
     last_verified: str
+    evidence: EvidenceLevel = EvidenceLevel.AUDITED
+    evidence_note: str = ""
 
 
 class TrapAlertPayload(BaseModel):
     widget_type: Literal["trap_alert"] = "trap_alert"
     service_id: str
     traps: list[TrapWarning]
+    evidence: EvidenceLevel = EvidenceLevel.AUDITED
+    evidence_note: str = ""
 
 
 class OfficialLinksPayload(BaseModel):
@@ -54,6 +67,8 @@ class OfficialLinksPayload(BaseModel):
     service_id: str
     department: str
     contacts: list[OfficialContact]
+    evidence: EvidenceLevel = EvidenceLevel.AUDITED
+    evidence_note: str = ""
 
 
 class ReceiptDiagnosisPayload(BaseModel):
@@ -76,6 +91,28 @@ class ReadinessPassPayload(BaseModel):
     appointment_portal: Optional[str] = None
     checklist_items: list[str]
     emergency_fallback: str
+    evidence: EvidenceLevel = EvidenceLevel.AUDITED
+    evidence_note: str = ""
+
+
+class CarrierLine(BaseModel):
+    label: str
+    phone: Optional[str] = None
+    rings_on: str
+    fails_on: str
+    detail: str
+
+
+class CarrierGatePayload(BaseModel):
+    """Shown before any journey card when a phone number depends on the SIM."""
+
+    widget_type: Literal["carrier_gate"] = "carrier_gate"
+    service_id: str
+    headline: str
+    stay_home_rule: str
+    lines: list[CarrierLine]
+    evidence: EvidenceLevel = EvidenceLevel.AUDITED
+    evidence_note: str = ""
 
 
 class FollowUpSuggestionsPayload(BaseModel):
@@ -146,6 +183,8 @@ class TimeAndReviewsPayload(BaseModel):
     recommended_arrival: str
     time_blocks: list[TimeBlockItem]
     reviews: list[GoogleReviewInsight]
+    evidence: EvidenceLevel = EvidenceLevel.AUDITED
+    evidence_note: str = ""
 
 
 class ChatMessageRequest(BaseModel):

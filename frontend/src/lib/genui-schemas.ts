@@ -73,6 +73,13 @@ export const DecisionTriageSchema = z.object({
   ),
 });
 
+export const EvidenceLevelSchema = z.enum([
+  "audited",
+  "search_grounded",
+  "citizen_reported",
+  "unknown",
+]);
+
 export const JourneyPlannerSchema = z.object({
   widget_type: z.literal("journey_planner"),
   service_id: z.string(),
@@ -82,12 +89,16 @@ export const JourneyPlannerSchema = z.object({
   estimated_cost: z.string(),
   steps: z.array(ProcessStepSchema),
   last_verified: z.string(),
+  evidence: EvidenceLevelSchema.default("audited"),
+  evidence_note: z.string().default(""),
 });
 
 export const TrapAlertSchema = z.object({
   widget_type: z.literal("trap_alert"),
   service_id: z.string(),
   traps: z.array(TrapWarningSchema),
+  evidence: EvidenceLevelSchema.default("audited"),
+  evidence_note: z.string().default(""),
 });
 
 export const OfficialLinksSchema = z.object({
@@ -95,6 +106,8 @@ export const OfficialLinksSchema = z.object({
   service_id: z.string(),
   department: z.string(),
   contacts: z.array(OfficialContactSchema),
+  evidence: EvidenceLevelSchema.default("audited"),
+  evidence_note: z.string().default(""),
 });
 
 export const ReceiptDiagnosisSchema = z.object({
@@ -117,6 +130,26 @@ export const ReadinessPassSchema = z.object({
   appointment_portal: z.string().nullable().optional(),
   checklist_items: z.array(z.string()),
   emergency_fallback: z.string(),
+  evidence: EvidenceLevelSchema.default("audited"),
+  evidence_note: z.string().default(""),
+});
+
+export const CarrierGateSchema = z.object({
+  widget_type: z.literal("carrier_gate"),
+  service_id: z.string(),
+  headline: z.string(),
+  stay_home_rule: z.string(),
+  lines: z.array(
+    z.object({
+      label: z.string(),
+      phone: z.string().nullable().optional(),
+      rings_on: z.string(),
+      fails_on: z.string(),
+      detail: z.string(),
+    })
+  ),
+  evidence: EvidenceLevelSchema.default("audited"),
+  evidence_note: z.string().default(""),
 });
 
 export const FollowUpSuggestionsSchema = z.object({
@@ -187,10 +220,13 @@ export const TimeAndReviewsSchema = z.object({
       review_takeaways: z.array(z.string()),
     })
   ),
+  evidence: EvidenceLevelSchema.default("audited"),
+  evidence_note: z.string().default(""),
 });
 
 export const GenUIWidgetSchema = z.discriminatedUnion("widget_type", [
   DecisionTriageSchema,
+  CarrierGateSchema,
   JourneyPlannerSchema,
   TrapAlertSchema,
   OfficialLinksSchema,
