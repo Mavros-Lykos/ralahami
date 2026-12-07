@@ -10,16 +10,59 @@
   --paddy: #15803d;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--bg-cream);
   color: var(--ink);
   font-family: var(--font-jakarta), "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
 }
 
-/* Warm subtle civic desk pattern */
+/* Warm Sri Lankan Civic Desk background with subtle architectural dot matrix + top sunlit wash */
 .civic-desk-bg {
   background-color: #fbf7f0;
-  background-image: radial-gradient(#e5dec9 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(217, 119, 6, 0.08), transparent),
+    radial-gradient(#e3dac5 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
 }
 
+/* Polished subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d6cfc0;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b8ae99;
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentle-float 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gentle-float {
+    animation: none;
+  }
+}
