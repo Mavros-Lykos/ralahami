@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import { motion } from "framer-motion";
+import { CivicHeader } from "@/components/CivicHeader";
 import { API_BASE } from "@/lib/api";
 import {
-  ArrowLeft,
   CheckCircle2,
   FileJson,
   Lock,
@@ -195,31 +195,23 @@ export default function AdminConsolePage() {
   };
 
   return (
-    <div className="min-h-screen px-4 py-6">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/transparency"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-xs font-semibold text-[#1C1917] hover:bg-[#F3ECE0]"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Radar
-            </Link>
-            <div>
-              <h1 className="text-xl font-extrabold text-[#1C1917] flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#0F3D3E]" />
-                Ralahami Civic Moderator Console
-              </h1>
-              <p className="text-xs text-[#57534E]">
-                Zero-PII Admin · Manages public flags & `.gov.lk` workflow definitions only (zero citizen chat logs or photos).
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen flex flex-col">
+      <CivicHeader />
+      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6">
+        <div>
+          <h1 className="text-xl font-extrabold text-[#1C1917] flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#0F3D3E]" />
+            Ralahami Civic Moderator Console
+          </h1>
+          <p className="text-xs text-[#57534E]">
+            Zero-PII Admin · Manages public flags & `.gov.lk` workflow definitions only (zero citizen chat logs or photos).
+          </p>
         </div>
 
         {!authed ? (
-          <form
+          <motion.form
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
             onSubmit={(e) => {
               e.preventDefault();
               loadAdminData(token);
@@ -252,7 +244,7 @@ export default function AdminConsolePage() {
             >
               Unlock Moderator Console
             </button>
-          </form>
+          </motion.form>
         ) : (
           <>
             {/* Cost-Aware Model Orchestrator Monitor */}
