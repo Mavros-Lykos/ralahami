@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
+import { motion } from "framer-motion";
+import { CivicHeader } from "@/components/CivicHeader";
 import { LanguageCode } from "@/lib/genui-schemas";
 import {
   API_BASE,
@@ -10,7 +11,6 @@ import {
 } from "@/lib/api";
 import {
   AlertOctagon,
-  ArrowLeft,
   BadgeCheck,
   CalendarCheck2,
   CheckCircle2,
@@ -139,26 +139,18 @@ export default function FeedbackHubPage() {
   };
 
   return (
-    <div className="min-h-screen px-4 py-6">
-      <div className="mx-auto max-w-5xl space-y-6">
+    <div className="min-h-screen flex flex-col">
+      <CivicHeader />
+      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-xs font-semibold text-[#1C1917] hover:bg-[#F3ECE0]"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Ralahami Desk
-            </Link>
-            <div>
-              <h1 className="text-xl font-extrabold text-[#1C1917] flex items-center gap-2">
-                <BadgeCheck className="w-5 h-5 text-[#15803D]" />
-                Community Feedback & Validated Guides
-              </h1>
-              <p className="text-xs text-[#57534E]">
-                Access citizen-verified working responses with exact validation dates, or report anything suspicious that needs updating.
-              </p>
-            </div>
+          <div>
+            <h1 className="text-xl font-extrabold text-[#1C1917] flex items-center gap-2">
+              <BadgeCheck className="w-5 h-5 text-[#15803D]" />
+              Community Feedback & Validated Guides
+            </h1>
+            <p className="text-xs text-[#57534E]">
+              Access citizen-verified working responses with exact validation dates, or report anything suspicious that needs updating.
+            </p>
           </div>
 
           <div className="inline-flex rounded-xl border border-[#D6CFC0] bg-white p-1 text-xs font-bold">
@@ -208,9 +200,12 @@ export default function FeedbackHubPage() {
             </form>
 
             <div className="space-y-4">
-              {validated.map((item) => (
-                <article
+              {validated.map((item, idx) => (
+                <motion.article
                   key={item.guidance_id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.05 }}
                   className="rounded-3xl border border-[#BBF7D0] bg-white p-5 shadow-sm space-y-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -292,7 +287,7 @@ export default function FeedbackHubPage() {
                       ))}
                     </div>
                   )}
-                </article>
+                </motion.article>
               ))}
             </div>
           </section>
