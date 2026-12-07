@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
   LanguageCode,
   RalahamiState,
@@ -315,20 +316,25 @@ export default function RalahamiHomePage() {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              {QUICK_SCENARIOS[language].map((item) => (
-                <button
+              {QUICK_SCENARIOS[language].map((item, idx) => (
+                <motion.button
                   key={item.title}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.06, duration: 0.28 }}
+                  whileHover={{ y: -3, scale: 1.01 }}
+                  whileTap={{ scale: 0.985 }}
                   onClick={() => sendMessage(item.prompt)}
-                  className="group flex flex-col items-start rounded-2xl border border-[#DFD7C5] bg-white p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-[#0F3D3E] hover:shadow-md cursor-pointer"
+                  className="group flex flex-col items-start rounded-2xl border border-[#DFD7C5] bg-white p-4 text-left shadow-xs transition-colors hover:border-[#0F3D3E] hover:shadow-md cursor-pointer"
                 >
-                  <span className="rounded-full bg-[#F3ECE0] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0F3D3E] group-hover:bg-[#0F3D3E] group-hover:text-white transition">
+                  <span className="rounded-full bg-[#F3ECE0] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0F3D3E] group-hover:bg-[#0F3D3E] group-hover:text-white transition-colors">
                     {item.badge}
                   </span>
                   <h3 className="mt-2 text-sm font-bold text-[#1C1917]">
                     {item.title}
                   </h3>
                   <p className="mt-1 text-xs text-[#57534E]">{item.subtitle}</p>
-                </button>
+                </motion.button>
               ))}
             </div>
           </section>
@@ -336,14 +342,17 @@ export default function RalahamiHomePage() {
 
         <div className="space-y-5">
           {turns.map((turn) => (
-            <div
+            <motion.div
               key={turn.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
               className={`flex flex-col gap-3 ${
                 turn.role === "user" ? "items-end" : "items-start"
               }`}
             >
               {turn.role === "user" ? (
-                <div className="max-w-[85%] rounded-2xl rounded-br-xs bg-[#0F3D3E] px-4 py-3 text-sm text-white shadow-xs">
+                <div className="max-w-[85%] rounded-2xl rounded-br-xs bg-[#0F3D3E] px-4 py-3 text-sm text-white shadow-sm">
                   {turn.text}
                 </div>
               ) : (
@@ -355,8 +364,15 @@ export default function RalahamiHomePage() {
                     </div>
                   )}
 
+                  {!turn.text && turn.widgets.length === 0 && isStreaming && (
+                    <div className="rounded-2xl border border-[#E5DEC9] bg-white/80 p-4 space-y-2.5 animate-pulse">
+                      <div className="h-3 w-2/3 rounded-full bg-[#EFE7D6]" />
+                      <div className="h-3 w-1/2 rounded-full bg-[#EFE7D6]" />
+                    </div>
+                  )}
+
                   {turn.text && (
-                    <div className="rounded-2xl rounded-tl-xs border border-[#E5DEC9] bg-white px-4 py-3.5 text-sm leading-relaxed text-[#1C1917] shadow-2xs">
+                    <div className="rounded-2xl rounded-tl-xs border border-[#E5DEC9] bg-white px-4 py-3.5 text-sm leading-relaxed text-[#1C1917] shadow-xs">
                       {turn.text}
                     </div>
                   )}
@@ -364,6 +380,7 @@ export default function RalahamiHomePage() {
                   {turn.widgets.map((widget, wIdx) => (
                     <GenUIRenderer
                       key={wIdx}
+                      index={wIdx}
                       rawWidget={widget}
                       language={language}
                       onQuickPrompt={sendMessage}
@@ -420,7 +437,7 @@ export default function RalahamiHomePage() {
                   })()}
                 </div>
               )}
-            </div>
+            </motion.div>
           ))}
         </div>
 
