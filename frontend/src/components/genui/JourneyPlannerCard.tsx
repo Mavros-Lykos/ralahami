@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { GenUIWidgetSchema } from "@/lib/genui-schemas";
 import {
   Banknote,
@@ -96,10 +97,12 @@ export function JourneyPlannerCard({ data }: { data: JourneyPlannerData }) {
             {doneCount} / {allDocKeys.length} items ready ({pct}%)
           </span>
         </div>
-        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E5DEC9]">
-          <div
-            className="h-full rounded-full bg-[#15803D] transition-all duration-300"
-            style={{ width: `${pct}%` }}
+        <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#E5DEC9]">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${pct}%` }}
+            transition={{ type: "spring", stiffness: 220, damping: 26 }}
+            className="h-full rounded-full bg-gradient-to-r from-[#0F3D3E] to-[#15803D]"
           />
         </div>
       </div>
