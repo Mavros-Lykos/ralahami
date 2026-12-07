@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { GenUIWidgetSchema } from "@/lib/genui-schemas";
 import { Clock, ExternalLink, MapPin, MessageSquareWarning, Sunrise } from "lucide-react";
 
@@ -45,10 +46,12 @@ export function TimeAndReviewsCard({ data }: { data: TimeAndReviewsData }) {
         <div className="space-y-2.5">
           <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#EFE7D6]">
             {data.time_blocks.map((block, idx) => (
-              <div
+              <motion.div
                 key={idx}
-                className={`${BAR_COLORS[idx % BAR_COLORS.length]} h-full transition-all`}
-                style={{ width: `${Math.round((block.percent / totalPct) * 100)}%` }}
+                initial={{ width: 0 }}
+                animate={{ width: `${Math.round((block.percent / totalPct) * 100)}%` }}
+                transition={{ duration: 0.65, delay: idx * 0.08, ease: "easeOut" }}
+                className={`${BAR_COLORS[idx % BAR_COLORS.length]} h-full`}
                 title={`${block.phase}: ${block.duration}`}
               />
             ))}
