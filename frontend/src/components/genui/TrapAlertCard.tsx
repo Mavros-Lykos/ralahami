@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { GenUIWidgetSchema } from "@/lib/genui-schemas";
 import { AlertTriangle } from "lucide-react";
 
@@ -13,7 +14,12 @@ export function TrapAlertCard({ data }: { data: TrapAlertData }) {
   return (
     <div className="rounded-2xl border-2 border-[#C2410C]/45 bg-[#FFF7ED] p-4 shadow-sm">
       <div className="flex items-center gap-2 text-[#9A3412]">
-        <AlertTriangle className="w-5 h-5 shrink-0 text-[#C2410C]" />
+        <motion.span
+          animate={{ scale: [1, 1.12, 1] }}
+          transition={{ repeat: 2, duration: 0.9 }}
+        >
+          <AlertTriangle className="w-5 h-5 shrink-0 text-[#C2410C]" />
+        </motion.span>
         <h4 className="text-sm font-extrabold uppercase tracking-wide">
           Ralahami Trap Alert · Read Before Travelling!
         </h4>
