@@ -49,7 +49,7 @@ TIME_AND_REVIEWS_BY_BRANCH: dict[str, TimeAndReviewsPayload] = {
                 best_time_to_go="8:00 AM – 8:30 AM (before midday rush & early token cutoffs)",
                 review_takeaways=[
                     "Reviewers note manual certificate counters stop issuing tokens once daily quota fills.",
-                    "Receipt back-page phone numbers are frequently reported unreachable on non-Mobitel SIMs.",
+                    "Receipt phone numbers are often unanswered; book the appointment on the official page.",
                 ],
             ),
             GoogleReviewInsight(
