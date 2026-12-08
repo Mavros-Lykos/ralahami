@@ -25,6 +25,10 @@ from app.schemas.genui import (
     TimeBlockItem,
     TrapAlertPayload,
 )
+from app.services.model_orchestrator import ModelTier, model_orchestrator
+
+_VERIFY = "Verify on the official page"
+_PHONE_RE = re.compile(r"(?:\+94[\s-]?)?(?:0\d{2}[\s-]?\d{3}[\s-]?\d{4}|0\d{9}|1\d{3})\b")
 
 _EVIDENCE_NOTES = {
     EvidenceLevel.SEARCH_GROUNDED: (
@@ -34,7 +38,6 @@ _EVIDENCE_NOTES = {
         "Not an audited file. Do not travel on a guessed fee or phone number."
     ),
 }
-from app.services.model_orchestrator import ModelTier, model_orchestrator
 
 
 class DynamicStepSchema(BaseModel):
@@ -98,84 +101,160 @@ class DynamicCivicPlan(BaseModel):
     follow_up_questions: list[str]
 
 
+def normalize_intent(query: str) -> str:
+    words = re.findall(r"[a-z0-9]{3,}", query.lower())
+    return " ".join(sorted(set(words))) or query.strip().lower()
+
+
+def citations_from_grounding(response: object) -> list[dict]:
+    """Citations come from grounding metadata, never from URLs written in the prose."""
+    found: list[dict] = []
+    candidates = getattr(response, "candidates", None) or []
+    if not candidates:
+        return found
+    meta = getattr(candidates[0], "grounding_metadata", None)
+    for chunk in getattr(meta, "grounding_chunks", None) or []:
+        web = getattr(chunk, "web", None)
+        uri = getattr(web, "uri", None) if web else None
+        if not uri:
+            continue
+        found.append({"title": getattr(web, "title", None) or uri, "url": uri})
+    return found
+
+
+def _digits(value: str) -> str:
+    return re.sub(r"\D", "", value or "")
+
+
+def _number_is_supported(number: str, blob: str) -> bool:
+    digits = _digits(number)
+    return bool(digits) and digits in _digits(blob)
+
+
+def _scrub_text(text: str, blob: str) -> str:
+    def replace_phone(match: re.Match[str]) -> str:
+        if _number_is_supported(match.group(0), blob):
+            return match.group(0)
+        return "the official page"
+
+    return _PHONE_RE.sub(replace_phone, text)
+
+
+def scrub_plan(plan: DynamicCivicPlan, grounded_text: str, citations: list[dict]) -> DynamicCivicPlan:
+    """Drop a phone, fee, or URL that the tool result did not contain."""
+    blob = " ".join([grounded_text, *[item.get("url", "") for item in citations]])
+    allowed_urls = {item.get("url") for item in citations if item.get("url")}
+
+    def keep_url(url: Optional[str]) -> Optional[str]:
+        if not url:
+            return None
+        if url in allowed_urls or url in grounded_text:
+            return url
+        return None
+
+    def keep_fee(fee: str) -> str:
+        numbers = re.findall(r"\d[\d,]*", fee or "")
+        if any(not _number_is_supported(number, blob) for number in numbers):
+            return _VERIFY
+        return fee or _VERIFY
+
+    steps = []
+    for step in plan.steps:
+        steps.append(
+            step.model_copy(
+                update={
+                    "fee_lkr": keep_fee(step.fee_lkr),
+                    "instructions": _scrub_text(step.instructions, blob),
+                    "appointment_url": keep_url(step.appointment_url),
+                }
+            )
+        )
+    contacts = []
+    for contact in plan.contacts:
+        phone = contact.phone if contact.phone and _number_is_supported(contact.phone, blob) else None
+        contacts.append(contact.model_copy(update={"phone": phone, "url": keep_url(contact.url)}))
+    return plan.model_copy(
+        update={
+            "estimated_cost": keep_fee(plan.estimated_cost),
+            "steps": steps,
+            "contacts": contacts,
+            "ralahami_intro": _scrub_text(plan.ralahami_intro, blob),
+        }
+    )
+
+
 async def synthesize_open_world_workload(
     query: str,
     lang: LanguageCode,
     adk_note: str | None = None,
 ) -> tuple[DynamicCivicPlan | None, list[dict]]:
-    """Ground any Sri Lankan workload on .gov.lk via Google Search, using TTL cache + backup models."""
+    """One official search, then one JSON structuring call. No second research pass."""
+    del adk_note
     if not model_orchestrator.is_configured():
         return None, []
 
-    cache_key = f"{lang.value}:{query}:{'adk' if adk_note else 'search'}"
-    cached = model_orchestrator.get_cached("open_world", cache_key)
+    intent = f"{lang.value}:{normalize_intent(query)}"
+    cached = model_orchestrator.get_cached("open_world_intent", intent)
     if cached is not None:
         return cached
 
-    try:
-        from google.genai import types
+    from google.genai import types
 
-        system_inst = f"{RALAHAMI_BASE_PROMPT}\n{get_language_instruction(lang)}"
+    system_inst = (
+        f"{RALAHAMI_BASE_PROMPT}\n{get_language_instruction(lang)}\n"
+        "Use official Sri Lankan government pages only. "
+        "A fee or a phone number may be stated only when that exact value is on the page."
+    )
+    research_prompt = (
+        f"Official pages only for this Sri Lankan government task: {query}\n"
+        "Search .gov.lk pages. Report the department, the steps, the documents, and the hours. "
+        "Include a fee or a phone number only when the official page prints it. "
+        "If the page does not print it, say it must be confirmed on the official page."
+    )
+    grounded_resp, _ = await model_orchestrator.generate_with_fallback(
+        tier=ModelTier.FAST,
+        contents=research_prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=system_inst,
+            temperature=0,
+            max_output_tokens=1024,
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+        ),
+    )
+    grounded_text = (grounded_resp.text or "")[:8000]
+    citations = citations_from_grounding(grounded_resp)
+    if not grounded_text:
+        return None, citations
 
-        citations: list[dict] = []
-        if adk_note:
-            grounded_text = adk_note
-            for found in re.findall(r"https?://[^\s)>\"]+", adk_note):
-                citations.append({"title": found, "url": found})
-        else:
-            # Stage 1 (FAST tier): Google Search Grounding on .gov.lk & public reviews
-            research_prompt = (
-                f"A Sri Lankan citizen needs help with this government/civic workload: '{query}'.\n"
-                "Search official Sri Lankan government portals (.gov.lk, gic.gov.lk, departmental portals) AND "
-                "public Google Maps reviews / Reddit / Sri Lankan citizen experience posts to find:\n"
-                "1. Exact department(s), ministry, or Divisional Secretariat / Grama Niladhari involved.\n"
-                "2. Step-by-step workflow (online portal vs in-person visit), required documents, fees (or 'Verify at counter'), and hours.\n"
-                "3. Realistic time allocation breakdown (queue time, counter time, processing days) & recommended arrival time.\n"
-                "4. Google Reviews & visitor feedback: common queue bottlenecks, token cutoffs, or counter complaints.\n"
-                "5. Official URLs and phone numbers ONLY if directly found in search results."
-            )
-            grounded_resp, _ = await model_orchestrator.generate_with_fallback(
-                tier=ModelTier.FAST,
-                contents=research_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_inst,
-                    temperature=0.2,
-                    tools=[types.Tool(google_search=types.GoogleSearch())],
-                ),
-            )
-            grounded_text = grounded_resp.text or ""
-            if grounded_resp.candidates and grounded_resp.candidates[0].grounding_metadata:
-                gm = grounded_resp.candidates[0].grounding_metadata
-                for chunk in getattr(gm, "grounding_chunks", []) or []:
-                    web = getattr(chunk, "web", None)
-                    if web and getattr(web, "uri", None):
-                        citations.append({"title": web.title or web.uri, "url": web.uri})
+    researched = model_orchestrator.get_cached("open_world_research", grounded_text)
+    if researched is not None:
+        model_orchestrator.set_cached("open_world_intent", intent, researched)
+        return researched
 
-        # Stage 2 (LITE tier — ultra-cheap JSON structuring): convert grounded notes to DynamicCivicPlan
-        struct_prompt = (
-            f"Citizen query: {query}\n\n"
-            f"Grounded Research Findings:\n{grounded_text}\n\n"
-            f"Verified Source URLs:\n{json.dumps(citations, ensure_ascii=False)}\n\n"
-            "Convert this into a structured, actionable Ralahami Journey Plan JSON. "
-            "CRITICAL: Never invent phone numbers or URLs not present in the research findings. "
-            "If a fee or phone was not in the findings, write 'Verify on the official page' instead of a number."
-        )
-        struct_resp, _ = await model_orchestrator.generate_with_fallback(
-            tier=ModelTier.LITE,
-            contents=struct_prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=system_inst,
-                response_mime_type="application/json",
-                response_schema=DynamicCivicPlan,
-                temperature=0.2,
-            ),
-        )
-        plan = DynamicCivicPlan.model_validate_json(struct_resp.text)
-        result = (plan, citations)
-        model_orchestrator.set_cached("open_world", cache_key, result)
-        return result
-    except Exception:
-        return None, []
+    struct_prompt = (
+        f"Citizen query: {query}\n\n"
+        f"Official research:\n{grounded_text}\n\n"
+        f"Source URLs from the search tool:\n{json.dumps(citations, ensure_ascii=False)}\n\n"
+        "Turn this into the journey JSON. "
+        "If a fee or phone was not in the research, write 'Verify on the official page'. "
+        "Do not add a URL that is not in the source list."
+    )
+    struct_resp, _ = await model_orchestrator.generate_with_fallback(
+        tier=ModelTier.LITE,
+        contents=struct_prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=system_inst,
+            response_mime_type="application/json",
+            response_schema=DynamicCivicPlan,
+            temperature=0,
+            max_output_tokens=2048,
+        ),
+    )
+    plan = scrub_plan(DynamicCivicPlan.model_validate_json(struct_resp.text), grounded_text, citations)
+    result = (plan, citations)
+    model_orchestrator.set_cached("open_world_research", grounded_text, result)
+    model_orchestrator.set_cached("open_world_intent", intent, result)
+    return result
 
 
 def dynamic_plan_to_genui_widgets(
@@ -494,9 +573,8 @@ def build_offline_open_world_scaffold(query: str, lang: LanguageCode) -> tuple[s
         )
     else:
         reply = (
-            f"Let's tackle **\"{clean_q}\"** carefully without guessing. "
-            "Right now live Gemini `.gov.lk` search isn't active on the server (`GEMINI_API_KEY` not set), so I won't invent fake fees or numbers — "
-            "instead, I built a universal pre-travel verification plan, direct `site:.gov.lk` lookup, and core document checklist below."
+            f"This office is not in the checked files. Confirm the fee on the official page. "
+            f"Nothing below invents a number for \"{clean_q}\"."
         )
     return reply, widgets
 
