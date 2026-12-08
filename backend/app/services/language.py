@@ -20,60 +20,13 @@ def build_catalog_fallback_intro(
     proc_title: str,
     has_traps: bool,
 ) -> str:
-    """Warm, stress-relieving Ralahami intro when Gemini LLM narrative is unavailable."""
-    q = query.lower()
-    is_frustrated = any(
-        w in q
-        for w in [
-            "waste",
-            "wasted",
-            "day",
-            "1919",
-            "broken",
-            "not working",
-            "mobitel",
-            "qr",
-            "wall",
-            "stuck",
-            "confused",
-            "lost",
-            "aiyo",
-            "aiyoo",
-            "රස්තියාදු",
-            "කලබල",
-            "වැඩ නෑ",
-            "නොම්බර",
-            "බත්තරමුල්ල",
-            "අහිමි",
-            "வீண்",
-            "வேலை செய்யல",
-            "எண்",
-            "குழப்பம்",
-        ]
-    )
-
+    """Intro when Gemini is unavailable. Does not assume a particular office problem."""
+    del query
     if lang == LanguageCode.SI:
-        intro = (
-            "කලබල වෙන්න එපා පුතා — බත්තරමුල්ලේ රස්තියාදු වෙන්න කලින් මම ඔක්කොම පැහැදිලිව හදලා දුන්නා. "
-            if is_frustrated
-            else "ආයුබෝවන්! හරි, මේ වැඩේට යන්න ඕනෙ හරිම පාර මම පහතින් පියවරෙන් පියවර සකස් කළා. "
-        )
-        trap_note = "වැදගත්ම දේ: පහතින් තියෙන අනතුරු ඇඟවීම් (Trap Alerts) අනිවාර්යයෙන් බලන්න." if has_traps else ""
-        return f"{intro}**{proc_title}** සඳහා සම්පූර්ණ සැලැස්ම සහ ලේඛන ලැයිස්තුව පහතින් බලන්න. {trap_note}"
-
+        trap_note = "පළමුව අනතුරු ඇඟවීම කියවන්න. ඊළඟට පියවර." if has_traps else "පියවර පහතින්."
+        return f"ආයුබෝවන්. මේක පරීක්ෂා කළ ගොනුව. {proc_title}. {trap_note}"
     if lang == LanguageCode.TA:
-        return (
-            f"வணக்கம்! பதட்டப்படாதீங்க — **{proc_title}** சேவைக்கான சரியான வழிமுறைகள், கட்டணங்கள் மற்றும் "
-            "கவனிக்க வேண்டிய முக்கிய எச்சரிக்கைகளை கீழே வரிசையாக கொடுத்துள்ளேன்."
-        )
-
-    if is_frustrated:
-        return (
-            f"Take a deep breath — what happened to you shouldn't happen to anyone. Let's make sure you do NOT lose another day. "
-            f"I pulled the verified rules and citizen trap alerts for **{proc_title}** below. Check the warning card first, tick off your bag checklist, and use the working appointment link directly."
-        )
-    return (
-        f"Ayubowan! Here is your complete, step-by-step plan for **{proc_title}**. "
-        "I've highlighted the hidden traps citizens run into first, followed by your interactive checklist and live-checked `.gov.lk` links."
-    )
-
+        trap_note = "முதலில் எச்சரிக்கையைப் படியுங்கள். பிறகு படிகள்." if has_traps else "படிகள் கீழே."
+        return f"வணக்கம். இது சரிபார்த்த கோப்பு. {proc_title}. {trap_note}"
+    warning = "The warning is first. The steps are under it." if has_traps else "The steps are below."
+    return f"This is the checked file for {proc_title}. {warning}"
