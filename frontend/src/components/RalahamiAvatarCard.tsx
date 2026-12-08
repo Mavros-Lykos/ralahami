@@ -10,6 +10,7 @@ interface RalahamiAvatarCardProps {
   caption?: string;
   language: LanguageCode;
   thinkingSteps: { step: string; status: string }[];
+  activityLine: string;
 }
 
 const AVATAR_BY_STATE: Record<RalahamiState, string> = {
@@ -95,6 +96,7 @@ export function RalahamiAvatarCard({
   caption,
   language,
   thinkingSteps,
+  activityLine,
 }: RalahamiAvatarCardProps) {
   const badge = STATE_BADGE[state];
   const imgSrc = AVATAR_BY_STATE[state];
@@ -131,7 +133,7 @@ export function RalahamiAvatarCard({
           )}
 
           <div
-            className={`relative w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 border-[#E5DEC9] bg-[#FBF7F0] shadow-md ${
+            className={`portrait-stage is-${state} relative w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 border-[#E5DEC9] bg-[#FBF7F0] shadow-md ${
               state === "idle" ? "animate-gentle-float" : ""
             } ${
               state === "alert"
@@ -146,13 +148,25 @@ export function RalahamiAvatarCard({
                 key={imgSrc}
                 src={imgSrc}
                 alt={`Ralahami ${state}`}
-                initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.22, ease: "easeOut" }}
+                initial={{ opacity: 0, scale: 0.94, filter: "saturate(0.8)" }}
+                animate={{ opacity: 1, scale: 1, filter: "saturate(1)" }}
+                exit={{ opacity: 0, scale: 1.03 }}
+                transition={{ duration: 0.28, ease: "easeOut" }}
                 className="w-full h-full object-cover"
               />
             </AnimatePresence>
+            <span className="steam s1" aria-hidden />
+            <span className="steam s2" aria-hidden />
+            <span className="steam s3" aria-hidden />
+            <span className="glint" aria-hidden />
+            <span className="scanline" aria-hidden />
+            <span className="wave-row" aria-hidden>
+              <i className="wave-bar" />
+              <i className="wave-bar" />
+              <i className="wave-bar" />
+              <i className="wave-bar" />
+              <i className="wave-bar" />
+            </span>
           </div>
 
           <AnimatePresence>
@@ -215,6 +229,22 @@ export function RalahamiAvatarCard({
             </motion.p>
           </AnimatePresence>
 
+          <p className="mt-2 flex items-center justify-center gap-2 text-xs font-semibold text-[#0F3D3E] sm:justify-start">
+            <span className="pen-dot" aria-hidden />
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={activityLine}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.28 }}
+                className="activity-swap"
+              >
+                {activityLine}
+              </motion.span>
+            </AnimatePresence>
+          </p>
+
           <AnimatePresence>
             {thinkingSteps.length > 0 && (
               <motion.div
@@ -238,10 +268,11 @@ export function RalahamiAvatarCard({
                       className={
                         s.status === "done"
                           ? "text-[#15803D] font-bold"
-                          : "text-amber-600 animate-spin inline-block"
+                          : "pen-dot"
                       }
+                      aria-hidden
                     >
-                      {s.status === "done" ? "✓" : "◌"}
+                      {s.status === "done" ? "✓" : ""}
                     </span>
                     <span>{s.step}</span>
                   </motion.div>
