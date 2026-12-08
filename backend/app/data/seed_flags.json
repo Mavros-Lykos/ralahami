@@ -5,7 +5,7 @@
     "department": "Department of Examinations / Foreign Ministry",
     "issue_type": "carrier_locked",
     "target_value": "011-2784208 / Receipt Back Numbers",
-    "description": "Numbers printed on the back of Exam Dept attestation receipts fail from Dialog/Hutch and only work via Mobitel or go unanswered.",
+    "description": "Numbers printed on some Exam Dept attestation receipts go unanswered. Book the appointment on the official page instead.",
     "reporter_language": "en",
     "created_at": "2026-11-28T10:15:00+05:30",
     "upvotes": 68,
