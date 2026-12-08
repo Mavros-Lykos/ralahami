@@ -1,12 +1,13 @@
 """Cost-aware Gemini Model Orchestrator with tiered routing, 429/503 cooldowns, and TTL cache."""
 
 import hashlib
-import time
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Any
 
 from app.config import settings
+from app.services.model_state import ModelState, default_state_path
 
 
 class ModelTier(str, Enum):
@@ -21,6 +22,8 @@ class OrchestratorStats:
     zero_cost_skips: int = 0
     cache_hits: int = 0
     fallback_switches: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
 
 
 class ModelOrchestrator:
@@ -30,9 +33,8 @@ class ModelOrchestrator:
     fails over to backup models when rate-limited (429) or overloaded (503).
     """
 
-    def __init__(self) -> None:
-        self._cooldowns: dict[str, float] = {}
-        self._cache: dict[str, tuple[float, Any]] = {}
+    def __init__(self, state_path: Path | None = None) -> None:
+        self.state = ModelState(state_path or default_state_path())
         self.stats = OrchestratorStats()
 
     def is_configured(self) -> bool:
@@ -57,14 +59,13 @@ class ModelOrchestrator:
             if clean and clean not in ordered:
                 ordered.append(clean)
 
-        now = time.monotonic()
-        active = [m for m in ordered if self._cooldowns.get(m, 0) <= now]
-        cooling = [m for m in ordered if self._cooldowns.get(m, 0) > now]
-        return active + cooling
+        cooling = set(self.state.active_cooldowns())
+        return [m for m in ordered if m not in cooling]
 
     def mark_rate_limited(self, model_name: str) -> None:
-        self._cooldowns[model_name] = time.monotonic() + settings.model_cooldown_seconds
+        self.state.cool_model(model_name, settings.model_cooldown_seconds)
         self.stats.fallback_switches += 1
+        self.state.add_counter("fallback_switches")
 
     def should_skip_llm_for_catalog(self, query: str) -> bool:
         """
@@ -79,6 +80,7 @@ class ModelOrchestrator:
         # Short single-intent queries or direct triage button clicks need 0 LLM tokens
         if len(words) <= 18 and query.count("?") <= 1:
             self.stats.zero_cost_skips += 1
+            self.state.add_counter("zero_cost_skips")
             return True
         return False
 
@@ -88,20 +90,36 @@ class ModelOrchestrator:
         return digest
 
     def get_cached(self, namespace: str, key_text: str) -> Any | None:
-        key = self._cache_key(namespace, key_text)
-        entry = self._cache.get(key)
-        if not entry:
-            return None
-        expires_at, value = entry
-        if time.monotonic() > expires_at:
-            self._cache.pop(key, None)
+        value = self.state.get_cache(self._cache_key(namespace, key_text))
+        if value is None:
             return None
         self.stats.cache_hits += 1
+        self.state.add_counter("cache_hits")
         return value
 
     def set_cached(self, namespace: str, key_text: str, value: Any) -> None:
-        key = self._cache_key(namespace, key_text)
-        self._cache[key] = (time.monotonic() + settings.model_cache_ttl_seconds, value)
+        self.state.set_cache(self._cache_key(namespace, key_text), value, settings.model_cache_ttl_seconds)
+
+    def record_success(self, response: Any) -> None:
+        self.stats.llm_calls_total += 1
+        self.state.add_counter("llm_calls_total")
+        meta = getattr(response, "usage_metadata", None)
+        if meta is None and isinstance(response, dict):
+            meta = response.get("usage_metadata")
+        if meta is None:
+            return
+        if isinstance(meta, dict):
+            prompt_tokens = int(meta.get("prompt_token_count") or 0)
+            output_tokens = int(meta.get("candidates_token_count") or 0)
+        else:
+            prompt_tokens = int(getattr(meta, "prompt_token_count", 0) or 0)
+            output_tokens = int(getattr(meta, "candidates_token_count", 0) or 0)
+        self.stats.input_tokens += prompt_tokens
+        self.stats.output_tokens += output_tokens
+        if prompt_tokens:
+            self.state.add_counter("input_tokens", prompt_tokens)
+        if output_tokens:
+            self.state.add_counter("output_tokens", output_tokens)
 
     @staticmethod
     def _is_retryable_error(exc: Exception) -> bool:
@@ -138,6 +156,8 @@ class ModelOrchestrator:
         from google import genai
 
         candidates = self.get_candidate_chain(tier)
+        if not candidates:
+            raise RuntimeError("All models are cooling")
         last_exc: Exception | None = None
 
         async def _call_with_client(aclient: Any, model_name: str) -> Any:
@@ -150,8 +170,8 @@ class ModelOrchestrator:
         if client_factory is not None:
             for model_name in candidates:
                 try:
-                    self.stats.llm_calls_total += 1
                     resp = await client_factory(model_name, contents, config)
+                    self.record_success(resp)
                     return resp, model_name
                 except Exception as exc:
                     last_exc = exc
@@ -163,8 +183,8 @@ class ModelOrchestrator:
             async with genai.Client(api_key=settings.gemini_api_key).aio as aclient:
                 for model_name in candidates:
                     try:
-                        self.stats.llm_calls_total += 1
                         resp = await _call_with_client(aclient, model_name)
+                        self.record_success(resp)
                         return resp, model_name
                     except Exception as exc:
                         last_exc = exc
@@ -176,7 +196,7 @@ class ModelOrchestrator:
         raise last_exc or RuntimeError("All backup models exhausted")
 
     def get_status_snapshot(self) -> dict[str, Any]:
-        now = time.monotonic()
+        counters = self.state.counters()
         return {
             "gemini_configured": self.is_configured(),
             "skip_llm_for_catalog_defaults": settings.skip_llm_for_catalog_defaults,
@@ -185,17 +205,16 @@ class ModelOrchestrator:
                 "fast": self.get_candidate_chain(ModelTier.FAST),
                 "pro": self.get_candidate_chain(ModelTier.PRO),
             },
-            "active_cooldowns": {
-                m: round(exp - now, 1)
-                for m, exp in self._cooldowns.items()
-                if exp > now
-            },
-            "cache_entries": len(self._cache),
+            "active_cooldowns": self.state.active_cooldowns(),
+            "cache_entries": self.state.cache_count(),
+            "cache_scope": "shared",
             "stats": {
-                "llm_calls_total": self.stats.llm_calls_total,
-                "zero_cost_skips": self.stats.zero_cost_skips,
-                "cache_hits": self.stats.cache_hits,
-                "fallback_switches": self.stats.fallback_switches,
+                "llm_calls_total": counters.get("llm_calls_total", 0),
+                "zero_cost_skips": counters.get("zero_cost_skips", 0),
+                "cache_hits": counters.get("cache_hits", 0),
+                "fallback_switches": counters.get("fallback_switches", 0),
+                "input_tokens": counters.get("input_tokens", 0),
+                "output_tokens": counters.get("output_tokens", 0),
             },
         }
 
