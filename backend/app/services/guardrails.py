@@ -16,7 +16,7 @@ class GuardrailResult:
 _OLD_NIC_RE = re.compile(r"\b\d{9}[vVxX]\b")
 _NEW_NIC_RE = re.compile(r"\b(?:19|20)\d{10}\b")
 # Sri Lankan personal mobile numbers (07XXXXXXXX or +947XXXXXXXX); keeps gov 011-/1919 office lines intact
-_MOBILE_RE = re.compile(r"(?:\+94|0)7\d{8}\b")
+_MOBILE_RE = re.compile(r"(?:\+94[\s-]?|0)7(?:[\s-]?\d){8}\b")
 # Sri Lankan Passport numbers (e.g., N1234567, P0123456, M1234567)
 _PASSPORT_RE = re.compile(r"\b[NMPDO]\d{7}\b", re.IGNORECASE)
 # Email addresses
