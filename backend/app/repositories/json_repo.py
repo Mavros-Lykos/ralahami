@@ -65,7 +65,10 @@ class LocalJsonTransparencyRepository:
 
     @staticmethod
     def _write_json(path: Path, payload: Any) -> None:
-        path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(path.suffix + ".tmp")
+        temporary.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        temporary.replace(path)
 
     def list_flags(self, service_id: str | None = None) -> list[CitizenFlagRecord]:
         raw = self._read_json(self._flags_file, [])
