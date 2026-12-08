@@ -2,29 +2,23 @@
 
 import React, { useState } from "react";
 import { GenUIWidgetSchema, LanguageCode } from "@/lib/genui-schemas";
-import { ExternalLink, Flag, Phone } from "lucide-react";
+import { ExternalLink, Flag } from "lucide-react";
 import { FlagBrokenModal } from "@/components/FlagBrokenModal";
 import { EvidenceStamp } from "./EvidenceStamp";
+import { useI18n } from "@/lib/i18n";
+import { GenMeta, GenShell, GenTitle, tone } from "./GenShell";
 
 type OfficialLinksData = Extract<
   ReturnType<typeof GenUIWidgetSchema.parse>,
   { widget_type: "official_links" }
 >;
 
-const BADGE_STYLE: Record<string, string> = {
-  online: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  degraded: "bg-amber-100 text-amber-900 border-amber-200",
-  broken: "bg-red-100 text-red-900 border-red-200",
-  carrier_locked: "bg-orange-100 text-orange-900 border-orange-300",
-  unverified: "bg-stone-100 text-stone-700 border-stone-200",
-};
-
 const STATUS_TEXT: Record<string, string> = {
-  online: "🟢 Working",
-  degraded: "🟡 Caution / Slow",
-  broken: "🔴 Broken",
-  carrier_locked: "⚠️ Carrier-Locked / Fails",
-  unverified: "⚪ Unverified",
+  online: "Working",
+  degraded: "Slow",
+  broken: "Broken",
+  carrier_locked: "Did not work",
+  unverified: "Not checked",
 };
 
 export function OfficialLinksCard({
@@ -35,82 +29,62 @@ export function OfficialLinksCard({
   language: LanguageCode;
 }) {
   const [flagTarget, setFlagTarget] = useState<string | null>(null);
+  const { t } = useI18n();
 
   return (
-    <div className="rounded-2xl border border-[#D6CFC0] bg-white p-4 shadow-sm">
+    <GenShell>
       <EvidenceStamp evidence={data.evidence} note={data.evidence_note} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-bold text-[#1C1917]">
-          {data.evidence === "audited"
-            ? "Audited portals and phone check"
-            : "Links to confirm before you travel"}
-        </h4>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <GenTitle>
+          {data.evidence === "audited" ? t.cards.auditedLinks : t.cards.confirmLinks}
+        </GenTitle>
         <button
           onClick={() => setFlagTarget("")}
-          className="inline-flex items-center gap-1 rounded-lg border border-[#C2410C]/30 bg-[#FFF7ED] px-2.5 py-1 text-xs font-semibold text-[#C2410C] hover:bg-[#FFEDD5] cursor-pointer"
+          className={`text-sm font-semibold underline underline-offset-4 ${tone.warnInk}`}
         >
-          <Flag className="w-3 h-3" />
-          Flag Broken Link / Number
+          Flag a broken link
         </button>
       </div>
 
-      <div className="mt-3 space-y-2">
+      <ul className="mt-6 space-y-6">
         {data.contacts.map((c, idx) => (
-          <div
-            key={idx}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[#EFE7D6] bg-[#FBF7F0] p-3"
-          >
-            <div>
-              <p className="text-xs font-bold text-[#1C1917]">{c.label}</p>
-              {c.url && (
-                <a
-                  href={c.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-[#0F3D3E] underline break-all"
-                >
-                  {c.url}
-                  <ExternalLink className="w-3 h-3 shrink-0" />
-                </a>
-              )}
-              {c.phone && (
-                <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-mono text-[#44403C]">
-                  <Phone className="w-3 h-3" />
-                  {c.phone}
-                </p>
-              )}
-              {c.carrier_note && (
-                <p className="mt-1 text-[11px] text-[#9A3412]">{c.carrier_note}</p>
-              )}
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${BADGE_STYLE[c.status] ?? BADGE_STYLE.unverified
-                  }`}
+          <li key={idx} className={`border-t ${tone.line} pt-5 first:border-t-0 first:pt-0`}>
+            <p className={`text-lg font-semibold ${tone.ink}`}>{c.label}</p>
+            <GenMeta>{STATUS_TEXT[c.status] ?? c.status}</GenMeta>
+            {c.url ? (
+              <a
+                href={c.url}
+                target="_blank"
+                rel="noreferrer"
+                className={`mt-2 inline-flex items-center gap-2 break-all text-base underline underline-offset-4 ${tone.ink}`}
               >
-                {STATUS_TEXT[c.status] ?? c.status}
-              </span>
-              <button
-                onClick={() => setFlagTarget(c.phone || c.url || c.label)}
-                title="Report issue with this contact"
-                className="rounded-lg p-1.5 text-[#78716C] hover:bg-white hover:text-[#C2410C] cursor-pointer"
-              >
-                <Flag className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
+                {c.url}
+                <ExternalLink className="h-4 w-4 shrink-0" />
+              </a>
+            ) : null}
+            {c.phone ? <p className={`mt-2 font-mono text-base ${tone.mute}`}>{c.phone}</p> : null}
+            {c.carrier_note ? (
+              <p className={`mt-2 text-base leading-8 ${tone.warnInk}`}>{c.carrier_note}</p>
+            ) : null}
+            <button
+              onClick={() => setFlagTarget(c.phone || c.url || c.label)}
+              className={`mt-3 inline-flex items-center gap-2 text-sm ${tone.mute}`}
+            >
+              <Flag className="h-3.5 w-3.5" />
+              Report this contact
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
 
       <FlagBrokenModal
         open={flagTarget !== null}
-        onClose={() => setFlagTarget(null)}
         serviceId={data.service_id}
         department={data.department}
-        defaultTarget={flagTarget ?? ""}
+        defaultTarget={flagTarget || ""}
         language={language}
+        onClose={() => setFlagTarget(null)}
       />
-    </div>
+    </GenShell>
   );
 }
-
