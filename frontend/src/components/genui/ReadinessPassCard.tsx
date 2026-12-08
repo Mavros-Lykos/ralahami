@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 import { ReadinessPass } from "@/lib/genui-schemas";
-import { Download, ShieldCheck } from "lucide-react";
 import { EvidenceStamp } from "./EvidenceStamp";
+import { useI18n } from "@/lib/i18n";
+import { GenBody, GenShell, GenTitle, SoftDetails, tone } from "./GenShell";
 
 export function ReadinessPassCard({ data }: { data: ReadinessPass }) {
   const [savedOffline, setSavedOffline] = useState(false);
+  const { t } = useI18n();
 
   const savePassOffline = () => {
     try {
@@ -27,37 +29,26 @@ export function ReadinessPassCard({ data }: { data: ReadinessPass }) {
   };
 
   return (
-    <div className="rounded-2xl border-2 border-dashed border-[#0F3D3E]/40 bg-[#FBF7F0] p-4 shadow-sm">
+    <GenShell toneName="ok">
       <EvidenceStamp evidence={data.evidence} note={data.evidence_note} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-[#15803D]" />
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0F3D3E]">
-              Ralahami Pre-Visit Pass · {data.pass_id}
-            </p>
-            <h4 className="text-sm font-bold text-[#1C1917]">
-              {data.service_title}
-            </h4>
-          </div>
-        </div>
-
-        <button
-          onClick={savePassOffline}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#15803D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#166534] cursor-pointer"
-        >
-          <Download className="w-3.5 h-3.5" />
-          {savedOffline ? "Saved Offline ✓" : "Save Offline Pass"}
-        </button>
-      </div>
-
-      <p className="mt-2 text-xs text-[#44403C]">
-        <strong>Destination:</strong> {data.office_destination}
-      </p>
-      <p className="mt-1 text-xs text-[#9A3412]">
-        <strong>Backup Rule:</strong> {data.emergency_fallback}
-      </p>
-    </div>
+      <GenTitle>{data.service_title}</GenTitle>
+      <GenBody>Go to {data.office_destination}.</GenBody>
+      <p className={`mt-4 text-base leading-8 ${tone.warnInk}`}>{data.emergency_fallback}</p>
+      <button
+        onClick={savePassOffline}
+        className={`mt-5 rounded-xl ${tone.accent} px-4 py-2.5 text-sm font-semibold`}
+      >
+        {savedOffline ? t.cards.savedPass : t.cards.savePass}
+      </button>
+      {data.checklist_items.length > 0 ? (
+        <SoftDetails summary="Bag list">
+          <ul className={`space-y-2 text-base leading-8 ${tone.ink}`}>
+            {data.checklist_items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </SoftDetails>
+      ) : null}
+    </GenShell>
   );
 }
-
