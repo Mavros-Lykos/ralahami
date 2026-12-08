@@ -1,9 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import { GenUIWidgetSchema, LanguageCode } from "@/lib/genui-schemas";
-import { Sparkles } from "lucide-react";
 import { GenUIErrorBoundary } from "./genui/GenUIErrorBoundary";
 import { DecisionTriageCard } from "./genui/DecisionTriageCard";
 import { TrapAlertCard } from "./genui/TrapAlertCard";
@@ -16,6 +14,7 @@ import { OfficeRouteMapCard } from "./genui/OfficeRouteMapCard";
 import { ValidatedBannerCard } from "./genui/ValidatedBannerCard";
 import { TimeAndReviewsCard } from "./genui/TimeAndReviewsCard";
 import { CarrierGateCard } from "./genui/CarrierGateCard";
+import { SoftDetails, tone } from "./genui/GenShell";
 
 interface GenUIRendererProps {
   rawWidget: unknown;
@@ -24,77 +23,117 @@ interface GenUIRendererProps {
   index?: number;
 }
 
+const PRIMARY = new Set([
+  "decision_triage",
+  "trap_alert",
+  "journey_planner",
+  "receipt_diagnosis",
+]);
+
+function renderWidget(
+  widget: ReturnType<typeof GenUIWidgetSchema.parse>,
+  language: LanguageCode,
+  onQuickPrompt: (prompt: string) => void
+) {
+  switch (widget.widget_type) {
+    case "decision_triage":
+      return <DecisionTriageCard data={widget} onSelect={onQuickPrompt} />;
+    case "carrier_gate":
+      return <CarrierGateCard data={widget} />;
+    case "trap_alert":
+      return <TrapAlertCard data={widget} />;
+    case "journey_planner":
+      return <JourneyPlannerCard data={widget} />;
+    case "official_links":
+      return <OfficialLinksCard data={widget} language={language} />;
+    case "receipt_diagnosis":
+      return <ReceiptDiagnosisCard data={widget} />;
+    case "readiness_pass":
+      return <ReadinessPassCard data={widget} />;
+    case "counter_phrase":
+      return <CounterPhraseCard data={widget} />;
+    case "office_route_map":
+      return <OfficeRouteMapCard data={widget} />;
+    case "validated_banner":
+      return <ValidatedBannerCard data={widget} />;
+    case "time_and_reviews":
+      return <TimeAndReviewsCard data={widget} />;
+    case "follow_up_suggestions":
+      return (
+        <div className="flex flex-wrap gap-x-5 gap-y-3 pt-1">
+          {widget.suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => onQuickPrompt(s)}
+              className={`text-base underline underline-offset-4 ${tone.ink}`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
 export function GenUIRenderer({
   rawWidget,
   language,
   onQuickPrompt,
-  index = 0,
 }: GenUIRendererProps) {
   const parsed = GenUIWidgetSchema.safeParse(rawWidget);
   if (!parsed.success) {
-    return null;
+    return (
+      <p className={`rounded-xl border ${tone.line} bg-white px-4 py-3 text-base ${tone.mute}`}>
+        A card was held back because it did not match the checked format.
+      </p>
+    );
   }
-
-  const widget = parsed.data;
 
   return (
     <GenUIErrorBoundary>
-      <motion.div
-        initial={{ opacity: 0, y: 14, scale: 0.985 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{
-          type: "spring",
-          stiffness: 340,
-          damping: 28,
-          delay: Math.min(index * 0.05, 0.25),
-        }}
-      >
-        {widget.widget_type === "decision_triage" && (
-          <DecisionTriageCard data={widget} onSelect={onQuickPrompt} />
-        )}
-        {widget.widget_type === "carrier_gate" && <CarrierGateCard data={widget} />}
-        {widget.widget_type === "trap_alert" && <TrapAlertCard data={widget} />}
-        {widget.widget_type === "journey_planner" && (
-          <JourneyPlannerCard data={widget} />
-        )}
-        {widget.widget_type === "official_links" && (
-          <OfficialLinksCard data={widget} language={language} />
-        )}
-        {widget.widget_type === "receipt_diagnosis" && (
-          <ReceiptDiagnosisCard data={widget} />
-        )}
-        {widget.widget_type === "readiness_pass" && (
-          <ReadinessPassCard data={widget} />
-        )}
-        {widget.widget_type === "counter_phrase" && (
-          <CounterPhraseCard data={widget} />
-        )}
-        {widget.widget_type === "office_route_map" && (
-          <OfficeRouteMapCard data={widget} />
-        )}
-        {widget.widget_type === "validated_banner" && (
-          <ValidatedBannerCard data={widget} />
-        )}
-        {widget.widget_type === "time_and_reviews" && (
-          <TimeAndReviewsCard data={widget} />
-        )}
-        {widget.widget_type === "follow_up_suggestions" && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {widget.suggestions.map((s) => (
-              <motion.button
-                key={s}
-                whileHover={{ scale: 1.03, y: -1 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => onQuickPrompt(s)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#0F3D3E]/25 bg-white px-3.5 py-1.5 text-xs font-medium text-[#0F3D3E] shadow-2xs transition-colors hover:bg-[#0F3D3E] hover:text-white cursor-pointer"
-              >
-                <Sparkles className="w-3 h-3" />
-                {s}
-              </motion.button>
+      {renderWidget(parsed.data, language, onQuickPrompt)}
+    </GenUIErrorBoundary>
+  );
+}
+
+export function GenUIStack({
+  widgets,
+  language,
+  onQuickPrompt,
+}: {
+  widgets: unknown[];
+  language: LanguageCode;
+  onQuickPrompt: (prompt: string) => void;
+}) {
+  const parsed = widgets
+    .map((raw) => GenUIWidgetSchema.safeParse(raw))
+    .filter((result) => result.success)
+    .map((result) => result.data);
+
+  const primary = parsed.filter((w) => PRIMARY.has(w.widget_type));
+  const secondary = parsed.filter((w) => !PRIMARY.has(w.widget_type));
+
+  return (
+    <div className="space-y-8">
+      {primary.map((widget, index) => (
+        <GenUIErrorBoundary key={`${widget.widget_type}-${index}`}>
+          {renderWidget(widget, language, onQuickPrompt)}
+        </GenUIErrorBoundary>
+      ))}
+      {secondary.length > 0 ? (
+        <SoftDetails summary="Map, links, timing, and what to say">
+          <div className="space-y-8">
+            {secondary.map((widget, index) => (
+              <GenUIErrorBoundary key={`${widget.widget_type}-sec-${index}`}>
+                {renderWidget(widget, language, onQuickPrompt)}
+              </GenUIErrorBoundary>
             ))}
           </div>
-        )}
-      </motion.div>
-    </GenUIErrorBoundary>
+        </SoftDetails>
+      ) : null}
+    </div>
   );
 }
