@@ -153,8 +153,7 @@
           "appointment_url": "https://www.doenets.lk/",
           "working_hours": "Mon–Fri, 8:30 AM – 3:00 PM (Counter closes early for payments)",
           "trap_ids": [
-            "trap-receipt-back-numbers",
-            "trap-1919-incomplete"
+            "trap-receipt-numbers"
           ]
         },
         {
@@ -169,14 +168,14 @@
             "NIC or Passport number for booking",
             "Active mobile phone for OTP & booking confirmation"
           ],
-          "instructions": "DO NOT call the broken numbers on the back of the Exam Dept receipt. Book online via eChannelling (search 'FOREIGN MINISTRY, DOCUMENT ATTESTATION') or mfa.gov.lk → Online Consular Services → Get an appointment for attestation. Only show up on your confirmed slot.",
+          "instructions": "Book online via eChannelling (search 'FOREIGN MINISTRY, DOCUMENT ATTESTATION') or mfa.gov.lk → Online Consular Services → Get an appointment for attestation. Only arrive on the confirmed slot.",
           "appointment_required": true,
           "appointment_url": "https://www.echannelling.com/",
           "working_hours": "Slots open daily; morning slots fill fast",
           "trap_ids": [
             "trap-mfa-no-walkin",
             "trap-wall-qr",
-            "trap-mobitel-only"
+            "trap-receipt-numbers"
           ]
         },
         {
@@ -225,8 +224,8 @@
           "label": "Exam Dept Receipt Back-Page Numbers",
           "url": null,
           "phone": "011-2784208 / 011-2784537 (Receipt back)",
-          "carrier_note": "Citizens report several receipt numbers fail from Dialog/Airtel/Hutch and only connect via Mobitel or go unanswered.",
-          "status": "carrier_locked",
+          "carrier_note": "These numbers are often unanswered. Use the official booking page instead.",
+          "status": "degraded",
           "last_checked": null,
           "citizen_reports_count": 68
         },
@@ -242,11 +241,11 @@
       ],
       "traps": [
         {
-          "id": "trap-mobitel-only",
+          "id": "trap-receipt-numbers",
           "severity": "high",
-          "title": "Receipt Back-Page Phone Numbers Carrier-Locked / Unreachable",
-          "description": "Phone numbers printed on the back of Exam Dept receipts frequently fail to ring on non-Mobitel SIMs or go unanswered, leaving citizens stranded without appointment instructions.",
-          "workaround": "Skip calling the receipt numbers. Book directly on eChannelling ('FOREIGN MINISTRY, DOCUMENT ATTESTATION') or mfa.gov.lk.",
+          "title": "Receipt phone numbers may not work",
+          "description": "Phone numbers printed on some receipts go unanswered. They are not a substitute for the official booking page.",
+          "workaround": "Book the Foreign Ministry appointment on the official site or eChannelling before you travel.",
           "verified_citizens": 68,
           "department": "Department of Examinations / MFA"
         },
