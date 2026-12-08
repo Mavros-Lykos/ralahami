@@ -89,6 +89,7 @@ export const JourneyPlannerSchema = z.object({
   estimated_cost: z.string(),
   steps: z.array(ProcessStepSchema),
   last_verified: z.string(),
+  branch_id: z.string().optional(),
   evidence: EvidenceLevelSchema.default("audited"),
   evidence_note: z.string().default(""),
 });
