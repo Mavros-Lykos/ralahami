@@ -20,6 +20,8 @@ export async function streamRalahamiChat(
     message: string;
     language: LanguageCode;
     ephemeralPrivacy: boolean;
+    serviceId?: string;
+    branchId?: string;
   },
   callbacks: StreamCallbacks,
   signal?: AbortSignal
@@ -32,6 +34,8 @@ export async function streamRalahamiChat(
       message: params.message,
       language: params.language,
       ephemeral_privacy: params.ephemeralPrivacy,
+      service_id: params.serviceId,
+      branch_id: params.branchId,
     }),
     signal,
   });
@@ -44,59 +48,71 @@ export async function streamRalahamiChat(
   const reader = response.body.getReader();
   const decoder = new TextDecoder("utf-8");
   let buffer = "";
+  let sawDone = false;
+
+  const dispatch = (block: string) => {
+    if (!block.trim()) return;
+    let eventName = "message";
+    let dataStr = "";
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) {
+        eventName = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        dataStr += line.slice(5).trim();
+      }
+    }
+    if (!dataStr) return;
+    try {
+      const parsed = JSON.parse(dataStr);
+      switch (eventName) {
+        case "persona_state":
+          callbacks.onPersonaState(parsed);
+          break;
+        case "thinking_step":
+          callbacks.onThinkingStep(parsed);
+          break;
+        case "text_delta":
+          callbacks.onTextDelta(parsed.delta ?? "");
+          break;
+        case "genui_widget":
+          callbacks.onGenUIWidget(parsed);
+          break;
+        case "citation":
+          callbacks.onCitation(parsed);
+          break;
+        case "guardrail_notice":
+          callbacks.onGuardrailNotice(parsed);
+          break;
+        case "done":
+          sawDone = true;
+          callbacks.onDone(parsed);
+          break;
+        case "error":
+          callbacks.onError(parsed.message ?? "The desk could not finish that reply.");
+          break;
+      }
+    } catch {
+      // Ignore a frame that arrived split across packets.
+    }
+  };
 
   while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-
-    const blocks = buffer.split("\n\n");
-    buffer = blocks.pop() ?? "";
-
-    for (const block of blocks) {
-      if (!block.trim()) continue;
-      let eventName = "message";
-      let dataStr = "";
-      for (const line of block.split("\n")) {
-        if (line.startsWith("event:")) {
-          eventName = line.slice(6).trim();
-        } else if (line.startsWith("data:")) {
-          dataStr += line.slice(5).trim();
-        }
-      }
-      if (!dataStr) continue;
-      try {
-        const parsed = JSON.parse(dataStr);
-        switch (eventName) {
-          case "persona_state":
-            callbacks.onPersonaState(parsed);
-            break;
-          case "thinking_step":
-            callbacks.onThinkingStep(parsed);
-            break;
-          case "text_delta":
-            callbacks.onTextDelta(parsed.delta ?? "");
-            break;
-          case "genui_widget":
-            callbacks.onGenUIWidget(parsed);
-            break;
-          case "citation":
-            callbacks.onCitation(parsed);
-            break;
-          case "guardrail_notice":
-            callbacks.onGuardrailNotice(parsed);
-            break;
-          case "done":
-            callbacks.onDone(parsed);
-            break;
-          case "error":
-            callbacks.onError(parsed.message ?? "Unknown error");
-            break;
-        }
-      } catch {
-        // Ignore partial frames
-      }
+    if (value) {
+      buffer += decoder.decode(value, { stream: !done });
     }
+    if (done) {
+      buffer += decoder.decode();
+    }
+    const blocks = buffer.split("\n\n");
+    if (!done) {
+      buffer = blocks.pop() ?? "";
+      for (const block of blocks) dispatch(block);
+      continue;
+    }
+    for (const block of blocks) dispatch(block);
+    if (!sawDone) callbacks.onDone({ final_state: "" });
+    break;
   }
 }
 
