@@ -3,7 +3,7 @@
     "guidance_id": "val-al-attestation-01",
     "service_id": "al-certificate-attestation",
     "topic_title": "A/L Certificate Foreign Ministry Attestation (2001+ Online vs Suhurupaya)",
-    "response_summary": "For exams in 2001 or later, request 'Foreign Ministry Certificate (Direct to Foreign Ministry)' at certificate.doenets.lk, wait for the CM-XXXX SMS, and complete digital authentication at consular.mfa.gov.lk:90 (use 4G mobile data if Wi-Fi blocks port :90). If you already paid at Pelawatta or need a physical stamp, book an MFA appointment on eChannelling ('FOREIGN MINISTRY, DOCUMENT ATTESTATION') BEFORE going to 16th Floor, Suhurupaya, Battaramulla — skip the broken receipt phone numbers.",
+    "response_summary": "For exams in 2001 or later, request 'Foreign Ministry Certificate (Direct to Foreign Ministry)' at certificate.doenets.lk, wait for the CM-XXXX SMS, and complete digital authentication at consular.mfa.gov.lk:90. If you already paid at Pelawatta or need a physical stamp, book an MFA appointment on eChannelling ('FOREIGN MINISTRY, DOCUMENT ATTESTATION') before going to Suhurupaya, Battaramulla.",
     "steps_preview": [
       "Step 1: Exam Dept (Pelawatta or certificate.doenets.lk)",
       "Step 2: Book eChannelling / MFA appointment BEFORE visiting",
