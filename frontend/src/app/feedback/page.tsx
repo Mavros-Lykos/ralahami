@@ -1,23 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { CivicHeader } from "@/components/CivicHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { LanguageCode } from "@/lib/genui-schemas";
 import {
   API_BASE,
   confirmValidatedGuide,
   submitChangeReport,
 } from "@/lib/api";
-import {
-  AlertOctagon,
-  BadgeCheck,
-  CalendarCheck2,
-  CheckCircle2,
-  ExternalLink,
-  Search,
-  ThumbsUp,
-} from "lucide-react";
 
 interface ValidatedGuide {
   guidance_id: string;
@@ -52,8 +43,6 @@ export default function FeedbackHubPage() {
   const [validated, setValidated] = useState<ValidatedGuide[]>([]);
   const [reports, setReports] = useState<ChangeReport[]>([]);
   const [confirmedIds, setConfirmedIds] = useState<Record<string, boolean>>({});
-
-  // Standalone report form
   const [topicTitle, setTopicTitle] = useState("");
   const [reportType, setReportType] = useState("suspicious_info");
   const [details, setDetails] = useState("");
@@ -130,8 +119,6 @@ export default function FeedbackHubPage() {
         day: "numeric",
         month: "short",
         year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
       });
     } catch {
       return iso.slice(0, 10);
@@ -139,300 +126,210 @@ export default function FeedbackHubPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="flex min-h-screen flex-col bg-[#f3f6f4]">
       <CivicHeader />
-      <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-extrabold text-[#1C1917] flex items-center gap-2">
-              <BadgeCheck className="w-5 h-5 text-[#15803D]" />
-              Community Feedback & Validated Guides
-            </h1>
-            <p className="text-xs text-[#57534E]">
-              Access citizen-verified working responses with exact validation dates, or report anything suspicious that needs updating.
-            </p>
-          </div>
-
-          <div className="inline-flex rounded-xl border border-[#D6CFC0] bg-white p-1 text-xs font-bold">
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-5 py-10 sm:px-6">
+        <header className="max-w-[40rem]">
+          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-[#143028] sm:text-4xl">
+            Guides
+          </h1>
+          <p className="mt-4 text-lg leading-8 text-[#3d5c50]">
+            Working answers people confirmed, and a quiet place to report what changed.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-5 text-base font-semibold">
             <button
               onClick={() => setActiveTab("validated")}
-              className={`rounded-lg px-3.5 py-1.5 cursor-pointer ${
+              className={
                 activeTab === "validated"
-                  ? "bg-[#15803D] text-white"
-                  : "text-[#57534E]"
-              }`}
+                  ? "text-[#0e4a3c] underline underline-offset-4"
+                  : "text-[#3d5c50]"
+              }
             >
-              ✓ Validated Guides ({validated.length})
+              Working guides ({validated.length})
             </button>
             <button
               onClick={() => setActiveTab("reports")}
-              className={`rounded-lg px-3.5 py-1.5 cursor-pointer ${
+              className={
                 activeTab === "reports"
-                  ? "bg-[#C2410C] text-white"
-                  : "text-[#57534E]"
-              }`}
+                  ? "text-[#0e4a3c] underline underline-offset-4"
+                  : "text-[#3d5c50]"
+              }
             >
-              ⚠️ Suspicious / Change Reports ({reports.length})
+              Change notes ({reports.length})
             </button>
           </div>
-        </div>
+        </header>
 
         {activeTab === "validated" ? (
-          <section className="space-y-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                loadFeedbackData(searchQuery);
+          <section className="mt-12">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                loadFeedbackData(e.target.value);
               }}
-              className="flex gap-2 rounded-2xl border border-[#D6CFC0] bg-white p-2 shadow-2xs"
-            >
-              <Search className="w-4 h-4 text-[#78716C] my-auto ml-2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  loadFeedbackData(e.target.value);
-                }}
-                placeholder="Search validated guides (e.g. A/L, Suhurupaya, driving license, passport)..."
-                className="flex-1 bg-transparent text-sm focus:outline-none"
-              />
-            </form>
+              placeholder="Search a guide"
+              className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base text-[#143028] placeholder:text-[#7a9a8c]"
+            />
 
-            <div className="space-y-4">
-              {validated.map((item, idx) => (
-                <motion.article
-                  key={item.guidance_id}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                  className="rounded-3xl border border-[#BBF7D0] bg-white p-5 shadow-sm space-y-3"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDF4] border border-[#15803D]/30 px-2.5 py-0.5 text-[11px] font-bold text-[#14532D]">
-                          <CalendarCheck2 className="w-3 h-3" />
-                          Last Valid Response: {formatDate(item.last_validated_at)}
-                        </span>
-                        <span className="rounded-full bg-[#FBF7F0] border border-[#E5DEC9] px-2.5 py-0.5 text-[11px] font-semibold text-[#0F3D3E]">
-                          {item.helpful_count} citizens confirmed working
-                        </span>
-                        {item.needs_update_count > 0 && (
-                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
-                            {item.needs_update_count} update check(s)
-                          </span>
-                        )}
-                      </div>
-                      <h2 className="mt-2 text-base font-bold text-[#1C1917]">
-                        {item.topic_title}
-                      </h2>
-                    </div>
-
-                    <button
-                      onClick={() => handleConfirmGuide(item.guidance_id)}
-                      disabled={!!confirmedIds[item.guidance_id]}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#15803D] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#166534] disabled:opacity-70 cursor-pointer"
-                    >
-                      <ThumbsUp className="w-3.5 h-3.5" />
-                      {confirmedIds[item.guidance_id]
-                        ? "Confirmed Valid Today ✓"
-                        : "Still Working Today (+1)"}
-                    </button>
-                  </div>
-
-                  <p className="text-sm leading-relaxed text-[#292524]">
+            <div className="mt-10 space-y-12">
+              {validated.map((item) => (
+                <article key={item.guidance_id} className="border-t border-[#c5ddd0] pt-10">
+                  <p className="text-sm text-[#3d5c50]">
+                    Last check {formatDate(item.last_validated_at)} · {item.helpful_count} confirmed
+                  </p>
+                  <h2 className="mt-3 text-2xl font-semibold leading-snug text-[#143028]">
+                    {item.topic_title}
+                  </h2>
+                  <p className="mt-4 text-lg leading-8 text-[#3d5c50]">
                     {item.response_summary}
                   </p>
-
-                  {item.steps_preview.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
+                  {item.steps_preview.length > 0 ? (
+                    <ol className="mt-5 space-y-2 text-base leading-8 text-[#143028]">
                       {item.steps_preview.map((st, idx) => (
-                        <span
-                          key={idx}
-                          className="rounded-lg bg-[#FBF7F0] border border-[#E5DEC9] px-2.5 py-1 text-xs font-medium text-[#44403C]"
-                        >
-                          {st}
-                        </span>
+                        <li key={idx}>{st}</li>
                       ))}
-                    </div>
-                  )}
-
-                  {item.citizen_tips.length > 0 && (
-                    <div className="rounded-2xl bg-[#F0FDF4] border border-[#BBF7D0] p-3 text-xs text-[#14532D]">
-                      <p className="font-bold uppercase text-[10px] tracking-wider">
-                        Verified Citizen Field Notes (PII-Free):
-                      </p>
-                      <ul className="mt-1 space-y-1">
-                        {item.citizen_tips.map((tip, i) => (
-                          <li key={i}>• {tip}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {item.source_urls.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-1">
+                    </ol>
+                  ) : null}
+                  {item.citizen_tips.length > 0 ? (
+                    <ul className="mt-5 space-y-2 text-base leading-8 text-[#14532d]">
+                      {item.citizen_tips.map((tip, i) => (
+                        <li key={i}>{tip}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {item.source_urls.length > 0 ? (
+                    <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
                       {item.source_urls.map((u) => (
                         <a
                           key={u}
                           href={u}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F3D3E] underline"
+                          className="break-all text-base text-[#0e4a3c] underline underline-offset-4"
                         >
-                          {u}
-                          <ExternalLink className="w-3 h-3" />
+                          {u.replace(/^https?:\/\//, "")}
                         </a>
                       ))}
                     </div>
-                  )}
-                </motion.article>
+                  ) : null}
+                  <button
+                    onClick={() => handleConfirmGuide(item.guidance_id)}
+                    disabled={!!confirmedIds[item.guidance_id]}
+                    className="mt-6 rounded-xl bg-[#0e4a3c] px-5 py-3 text-base font-semibold text-white disabled:opacity-60"
+                  >
+                    {confirmedIds[item.guidance_id]
+                      ? "Marked as still working"
+                      : "Still working today"}
+                  </button>
+                </article>
               ))}
             </div>
           </section>
         ) : (
-          <section className="grid gap-6 md:grid-cols-5">
-            {/* Submit Suspicious / Change Request Form */}
+          <section className="mt-12 space-y-14">
             <form
               onSubmit={handleSubmitStandaloneReport}
-              className="md:col-span-2 rounded-3xl border border-[#E5DEC9] bg-white p-5 shadow-sm space-y-3 h-fit"
+              className="max-w-[40rem] space-y-6"
             >
-              <div className="flex items-center gap-2 text-[#C2410C]">
-                <AlertOctagon className="w-5 h-5" />
-                <h2 className="text-base font-bold text-[#1C1917]">
-                  Report Suspicious Info or Request a Change
-                </h2>
-              </div>
-              <p className="text-xs text-[#57534E]">
-                Saw an outdated fee, wrong floor, suspicious claim, or something that changed at an office? Write it here — personal NIC/mobile numbers are automatically stripped.
+              <h2 className="text-2xl font-semibold text-[#143028]">
+                Report a change
+              </h2>
+              <p className="text-base leading-8 text-[#3d5c50]">
+                Personal numbers are stripped before the note is stored.
               </p>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#44403C]">
-                  Service / Topic
-                </label>
+              <label className="block space-y-2">
+                <span className="text-sm font-medium text-[#3d5c50]">Topic</span>
                 <input
                   type="text"
                   required
                   minLength={3}
                   value={topicTitle}
                   onChange={(e) => setTopicTitle(e.target.value)}
-                  placeholder="e.g. Passport One-Day Fee / Suhurupaya Counter"
-                  className="mt-1 w-full rounded-xl border border-[#D6CFC0] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#44403C]">
-                  Category
-                </label>
+              </label>
+              <label className="block space-y-2">
+                <span className="text-sm font-medium text-[#3d5c50]">Category</span>
                 <select
                   value={reportType}
                   onChange={(e) => setReportType(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#D6CFC0] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
                 >
-                  <option value="suspicious_info">Suspicious / Unverified Info</option>
-                  <option value="inconsistency">Inconsistent with Real Office</option>
-                  <option value="outdated_rule">Fee / Rule Changed</option>
-                  <option value="needs_change">Needs Correction</option>
+                  <option value="suspicious_info">Suspicious info</option>
+                  <option value="inconsistency">Does not match the office</option>
+                  <option value="outdated_rule">Fee or rule changed</option>
+                  <option value="needs_change">Needs correction</option>
                 </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#44403C]">
-                  What is wrong or suspicious?
-                </label>
+              </label>
+              <label className="block space-y-2">
+                <span className="text-sm font-medium text-[#3d5c50]">What changed</span>
                 <textarea
                   required
                   minLength={5}
-                  rows={3}
+                  rows={4}
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
-                  placeholder="Describe what needs to be changed..."
-                  className="mt-1 w-full rounded-xl border border-[#D6CFC0] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base leading-7"
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#44403C]">
-                  Suggested correction (Optional)
-                </label>
+              </label>
+              <label className="block space-y-2">
+                <span className="text-sm font-medium text-[#3d5c50]">Suggested fix</span>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={suggestedChange}
                   onChange={(e) => setSuggestedChange(e.target.value)}
-                  placeholder="What is the accurate info today?"
-                  className="mt-1 w-full rounded-xl border border-[#D6CFC0] px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base leading-7"
                 />
-              </div>
-
-              {reportSuccess && (
-                <div className="rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] px-3 py-2 text-xs font-bold text-[#14532D] flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
-                  Report submitted! Moderators will review it.
-                </div>
-              )}
-
+              </label>
+              {reportSuccess ? (
+                <p className="text-base text-[#14532d]">Report sent.</p>
+              ) : null}
               <button
                 type="submit"
                 disabled={submittingReport}
-                className="w-full rounded-xl bg-[#C2410C] py-2.5 text-xs font-bold text-white hover:bg-[#9A3412] disabled:opacity-50 cursor-pointer"
+                className="rounded-xl bg-[#0e4a3c] px-5 py-3 text-base font-semibold text-white disabled:opacity-50"
               >
-                {submittingReport ? "Submitting..." : "Submit Change Report"}
+                {submittingReport ? "Sending…" : "Send report"}
               </button>
             </form>
 
-            {/* Change Reports Feed */}
-            <div className="md:col-span-3 space-y-3">
-              <h2 className="text-base font-bold text-[#1C1917]">
-                Submitted Inconsistency & Change Reports ({reports.length})
+            <div className="space-y-10">
+              <h2 className="text-2xl font-semibold text-[#143028]">
+                Submitted notes
               </h2>
               {reports.length === 0 ? (
-                <div className="rounded-2xl border border-[#E5DEC9] bg-white p-6 text-center text-xs text-[#57534E]">
-                  No change reports submitted yet. Use the form or click “Report Suspicious / Needs Change” under any Ralahami response.
-                </div>
+                <p className="text-base leading-8 text-[#3d5c50]">No notes yet.</p>
               ) : (
                 reports.map((rep) => (
-                  <div
-                    key={rep.report_id}
-                    className="rounded-2xl border border-[#FDBA74] bg-[#FFF7ED] p-4 space-y-2"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#C2410C] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white">
-                          {rep.report_type.replace("_", " ")}
-                        </span>
-                        <span className="rounded-full bg-white border border-[#E5DEC9] px-2 py-0.5 text-[10px] font-bold text-[#44403C]">
-                          Status: {rep.status}
-                        </span>
-                      </div>
-
-                      <button
-                        onClick={() => handleUpvoteReport(rep.report_id)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#C2410C]/35 bg-white px-2.5 py-1 text-xs font-bold text-[#9A3412] hover:bg-[#FFEDD5] cursor-pointer"
-                      >
-                        <ThumbsUp className="w-3 h-3" />
-                        Agree ({rep.upvotes})
-                      </button>
-                    </div>
-
-                    <h3 className="text-sm font-bold text-[#9A3412]">
+                  <article key={rep.report_id} className="border-t border-[#c5ddd0] pt-8">
+                    <p className="text-sm text-[#8a3b12]">
+                      {rep.report_type.replaceAll("_", " ")} · {rep.status}
+                    </p>
+                    <h3 className="mt-2 text-xl font-semibold text-[#143028]">
                       {rep.topic_title}
                     </h3>
-                    <p className="text-xs text-[#292524]">{rep.details}</p>
-                    {rep.suggested_change && (
-                      <p className="rounded-xl bg-white border border-[#FDBA74] p-2.5 text-xs text-[#14532D]">
-                        <strong>Suggested Change:</strong> {rep.suggested_change}
+                    <p className="mt-3 text-base leading-8 text-[#3d5c50]">{rep.details}</p>
+                    {rep.suggested_change ? (
+                      <p className="mt-3 text-base leading-8 text-[#14532d]">
+                        Suggested: {rep.suggested_change}
                       </p>
-                    )}
-                  </div>
+                    ) : null}
+                    <button
+                      onClick={() => handleUpvoteReport(rep.report_id)}
+                      className="mt-4 text-base font-semibold text-[#0e4a3c] underline underline-offset-4"
+                    >
+                      Agree ({rep.upvotes})
+                    </button>
+                  </article>
                 ))
               )}
             </div>
           </section>
         )}
-      </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }
