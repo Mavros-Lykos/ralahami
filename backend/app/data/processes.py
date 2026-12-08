@@ -1,9 +1,15 @@
-"""Dynamic loader for externalized Sri Lankan .gov.lk workflow JSON definitions."""
+"""Dynamic loader for externalized Sri Lankan .gov.lk workflow JSON definitions.
+
+Workflow JSON is the source of office facts. Product code must not special-case a carrier or a one-off field note.
+"""
 
 import json
+import re
 from pathlib import Path
 
 from app.schemas.civic import GovServiceProcess
+
+_SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 _WORKFLOWS_DIR = Path(__file__).resolve().parent / "workflows"
 
@@ -25,9 +31,17 @@ PROCESS_CATALOG: dict[str, GovServiceProcess] = load_process_catalog()
 
 def save_process_workflow(proc: GovServiceProcess, workflows_dir: Path = _WORKFLOWS_DIR) -> GovServiceProcess:
     """Persist an updated workflow JSON file and refresh the in-memory catalog."""
-    workflows_dir.mkdir(parents=True, exist_ok=True)
-    target = workflows_dir / f"{proc.service_id}.json"
-    target.write_text(json.dumps(proc.model_dump(mode="json"), indent=2, ensure_ascii=False), encoding="utf-8")
+    if not _SLUG.fullmatch(proc.service_id):
+        raise ValueError("service_id must be a kebab-case slug")
+    root = workflows_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    target = (root / f"{proc.service_id}.json").resolve()
+    if target.parent != root:
+        raise ValueError("refusing to write outside the workflow directory")
+    payload = json.dumps(proc.model_dump(mode="json"), indent=2, ensure_ascii=False)
+    temporary = target.with_suffix(".json.tmp")
+    temporary.write_text(payload, encoding="utf-8")
+    temporary.replace(target)
     PROCESS_CATALOG[proc.service_id] = proc
     return proc
 
