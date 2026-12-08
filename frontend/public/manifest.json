@@ -1,23 +1,41 @@
 {
+  "id": "/",
   "name": "Ralahami — Sri Lanka Civic Companion",
   "short_name": "Ralahami",
-  "description": "Your trilingual Sri Lankan government service companion. No more wasted trips, no dead phone numbers.",
-  "start_url": "/",
+  "description": "Ask before you pay the bus fare. Audited Sri Lankan government journeys in English, Sinhala, and Tamil.",
+  "start_url": "/desk",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FBF7F0",
   "theme_color": "#0F3D3E",
   "orientation": "portrait",
+  "categories": ["utilities", "government"],
   "icons": [
     {
       "src": "/ralahami/ralahami-logo.jpg",
       "sizes": "192x192",
-      "type": "image/jpeg"
+      "type": "image/jpeg",
+      "purpose": "any"
     },
     {
       "src": "/ralahami/ralahami-logo.jpg",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ask the desk",
+      "short_name": "Ask",
+      "url": "/desk",
+      "description": "Open the civic desk"
+    },
+    {
+      "name": "Broken Gov Radar",
+      "short_name": "Radar",
+      "url": "/transparency",
+      "description": "See reported broken numbers and links"
     }
   ]
 }
-
