@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { GenUIWidgetSchema } from "@/lib/genui-schemas";
-import { Volume2, Copy, Check, MessageSquareQuote } from "lucide-react";
+import { Check, Copy, Volume2 } from "lucide-react";
+import { GenBody, GenShell, GenTitle, SoftDetails, tone } from "./GenShell";
 
 type CounterPhraseData = Extract<
   ReturnType<typeof GenUIWidgetSchema.parse>,
@@ -36,90 +37,48 @@ export function CounterPhraseCard({ data }: { data: CounterPhraseData }) {
   };
 
   return (
-    <div className="rounded-2xl border border-[#D6CFC0] bg-[#FCFBF8] p-4 shadow-sm">
-      <div className="flex items-center gap-2 text-[#0F3D3E]">
-        <MessageSquareQuote className="w-4 h-4" />
-        <h4 className="text-sm font-bold">
-          What to Say / Show at the Counter · {data.department}
-        </h4>
-      </div>
-      <p className="mt-1 text-xs text-[#57534E]">{data.context_note}</p>
-      <p className="mt-1 text-[11px] text-[#57534E]">
-        Show this screen to the clerk. If the spoken voice sounds wrong, the words on the card are the instruction.
-      </p>
+    <GenShell>
+      <GenTitle>What to say at {data.department}</GenTitle>
+      <GenBody>{data.context_note}</GenBody>
 
-      <div className="mt-3 space-y-3">
+      <div className="mt-6 space-y-5">
         {data.phrases.map((p, idx) => (
-          <div
-            key={idx}
-            className="rounded-xl border border-[#E5DEC9] bg-white p-3 space-y-2"
-          >
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
-              {p.purpose}
-            </p>
-
-            <div className="space-y-1.5 text-xs">
-              <div className="flex items-start justify-between gap-2 rounded-lg bg-[#FBF7F0] p-2">
-                <p className="font-semibold text-[#1C1917]">{p.sinhala}</p>
-                <div className="flex shrink-0 gap-1">
+          <SoftDetails key={idx} summary={p.purpose} open={idx === 0}>
+            {[
+              { text: p.sinhala, lang: "si-LK", label: "Sinhala" },
+              { text: p.tamil, lang: "ta-LK", label: "Tamil" },
+              { text: p.english, lang: "en-LK", label: "English" },
+            ].map((row, rowIdx) => (
+              <div key={row.label} className={`rounded-xl border ${tone.line} bg-[#f7faf8] px-4 py-4`}>
+                <p className={`text-sm font-medium ${tone.mute}`}>{row.label}</p>
+                <p className={`mt-2 text-lg leading-8 ${tone.ink}`}>{row.text}</p>
+                <div className="mt-3 flex gap-3">
                   <button
-                    onClick={() => speak(p.sinhala, "si-LK")}
-                    title="Read Sinhala aloud (on-device)"
-                    className="rounded-md p-1 text-[#0F3D3E] hover:bg-white cursor-pointer"
+                    type="button"
+                    onClick={() => speak(row.text, row.lang)}
+                    className={`inline-flex items-center gap-2 text-sm font-semibold ${tone.ink}`}
                   >
-                    <Volume2 className="w-3.5 h-3.5" />
+                    <Volume2 className="h-4 w-4" />
+                    Read aloud
                   </button>
                   <button
-                    onClick={() => copyPhrase(idx * 10 + 1, p.sinhala)}
-                    className="rounded-md p-1 text-[#57534E] hover:bg-white cursor-pointer"
+                    type="button"
+                    onClick={() => copyPhrase(idx * 10 + rowIdx, row.text)}
+                    className={`inline-flex items-center gap-2 text-sm font-semibold ${tone.mute}`}
                   >
-                    {copiedIdx === idx * 10 + 1 ? (
-                      <Check className="w-3.5 h-3.5 text-[#15803D]" />
+                    {copiedIdx === idx * 10 + rowIdx ? (
+                      <Check className="h-4 w-4" />
                     ) : (
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="h-4 w-4" />
                     )}
+                    Copy
                   </button>
                 </div>
               </div>
-
-              <div className="flex items-start justify-between gap-2 rounded-lg bg-[#FBF7F0] p-2">
-                <p className="font-semibold text-[#1C1917]">{p.tamil}</p>
-                <div className="flex shrink-0 gap-1">
-                  <button
-                    onClick={() => speak(p.tamil, "ta-LK")}
-                    title="Read Tamil aloud (on-device)"
-                    className="rounded-md p-1 text-[#0F3D3E] hover:bg-white cursor-pointer"
-                  >
-                    <Volume2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => copyPhrase(idx * 10 + 2, p.tamil)}
-                    className="rounded-md p-1 text-[#57534E] hover:bg-white cursor-pointer"
-                  >
-                    {copiedIdx === idx * 10 + 2 ? (
-                      <Check className="w-3.5 h-3.5 text-[#15803D]" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-start justify-between gap-2 rounded-lg bg-[#F3FAF8] p-2">
-                <p className="text-[#0F3D3E] font-medium">{p.english}</p>
-                <button
-                  onClick={() => speak(p.english, "en-LK")}
-                  title="Read English aloud (on-device)"
-                  className="rounded-md p-1 text-[#0F3D3E] hover:bg-white cursor-pointer shrink-0"
-                >
-                  <Volume2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
+            ))}
+          </SoftDetails>
         ))}
       </div>
-    </div>
+    </GenShell>
   );
 }
-
