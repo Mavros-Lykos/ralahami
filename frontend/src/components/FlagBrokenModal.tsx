@@ -101,7 +101,7 @@ export function FlagBrokenModal({
             ) : (
               <form onSubmit={handleSubmit} className="mt-4 space-y-3">
                 <p className="text-xs text-[#57534E]">
-                  Help protect fellow citizens. Report dead phone numbers, carrier locks, broken `.gov.lk` links, or misleading 1919 advice.
+                  Report a dead phone number, a broken `.gov.lk` link, or wrong counter advice. Do not include your NIC or mobile number.
                 </p>
 
                 <div>
@@ -114,7 +114,7 @@ export function FlagBrokenModal({
                     className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm text-[#1C1917]"
                   >
                     <option value="dead_phone">Phone number not answering / disconnected</option>
-                    <option value="carrier_locked">Number only works from one carrier (e.g. Mobitel)</option>
+                    <option value="carrier_locked">Phone number did not work from my phone</option>
                     <option value="broken_link">Website / portal link broken or timing out</option>
                     <option value="wrong_hotline_info">1919 or counter staff gave wrong/incomplete info</option>
                     <option value="hidden_qr">QR code / appointment link only visible on office wall</option>
@@ -145,7 +145,7 @@ export function FlagBrokenModal({
                     rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="e.g. Called 5 times from Dialog, dead line. Staff at Battaramulla told us only Mobitel connects..."
+                    placeholder="What happened at the office or on the phone. Do not include your NIC or mobile number."
                     className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm text-[#1C1917]"
                   />
                 </div>
