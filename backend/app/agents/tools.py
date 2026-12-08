@@ -6,10 +6,9 @@ import uuid
 from app.data.office_coords import COUNTER_PHRASES_BY_SERVICE, extract_office_stops
 from app.data.processes import PROCESS_CATALOG, find_matching_process
 from app.data.time_and_reviews import get_time_and_reviews
-from app.schemas.civic import GovServiceProcess
+from app.schemas.civic import GovServiceProcess, LanguageCode
+from app.services.localize import checked_file_note, translate_tree
 from app.schemas.genui import (
-    CarrierGatePayload,
-    CarrierLine,
     CounterPhrasePayload,
     DecisionOption,
     DecisionTriagePayload,
@@ -62,123 +61,72 @@ def get_citizen_flags_for_service(service_id: str) -> list[dict]:
     return [f.model_dump() for f in flags]
 
 
-_CARRIER_WORDS = ("mobitel", "dialog", "hutch", "airtel")
+def _branch_match_score(branch, query: str) -> int:
+    hay = f"{branch.branch_id} {branch.label} {branch.description}".lower()
+    tokens = [t for t in query.replace("/", " ").replace("-", " ").split() if len(t) > 2]
+    return sum(1 for t in tokens if t in hay)
 
 
-def _carrier_line(label: str, detail: str, phone: Optional[str] = None) -> Optional[CarrierLine]:
-    low = detail.lower()
-    if not any(word in low for word in _CARRIER_WORDS):
-        return None
-    fails = [name for name in ("Dialog", "Hutch", "Airtel") if name.lower() in low]
-    rings_on = "Mobitel" if "mobitel" in low else "Not stated"
-    fails_on = ", ".join(fails) if fails else "Other networks, or it never rings"
-    return CarrierLine(label=label, phone=phone, rings_on=rings_on, fails_on=fails_on, detail=detail)
+def _select_branch(proc: GovServiceProcess, branch_id: Optional[str], user_query: str):
+    if branch_id:
+        for b in proc.branches:
+            if b.branch_id == branch_id:
+                return b
+        return proc.branches[0]
+    if len(proc.branches) == 1 or not user_query.strip():
+        return proc.branches[0]
+    ranked = sorted(proc.branches, key=lambda b: _branch_match_score(b, user_query.lower()), reverse=True)
+    if _branch_match_score(ranked[0], user_query.lower()) > 0:
+        return ranked[0]
+    return proc.branches[0]
 
 
-def build_carrier_gate(proc: GovServiceProcess, branch) -> Optional[dict]:
-    """A stay-home card when a published number only rings on one Sri Lankan SIM."""
-    lines: list[CarrierLine] = []
-    seen: set[str] = set()
-    for trap in branch.traps:
-        line = _carrier_line(trap.title, f"{trap.description} {trap.workaround}")
-        if line and line.label not in seen:
-            seen.add(line.label)
-            lines.append(line)
-    for contact in branch.contacts:
-        if not contact.carrier_note:
-            continue
-        line = _carrier_line(contact.label, contact.carrier_note, contact.phone)
-        if line and line.label not in seen:
-            seen.add(line.label)
-            lines.append(line)
-    if not lines:
-        return None
+def _needs_triage(proc: GovServiceProcess, branch_id: Optional[str], user_query: str) -> bool:
+    if branch_id or not proc.triage_question or len(proc.branches) < 2:
+        return False
+    scores = [_branch_match_score(b, user_query.lower()) for b in proc.branches]
+    return max(scores, default=0) == 0
 
-    if proc.service_id == "al-certificate-attestation":
-        stay = (
-            "If your SIM is Dialog, Hutch, or Airtel, the number on the Exam Department receipt may never ring. "
-            "Do not get on the bus until the Foreign Ministry appointment exists. The QR for that appointment is on the office wall, not on the receipt."
-        )
-    else:
-        stay = (
-            "If the only phone number you have fails on your SIM, stay home. "
-            "A dead number is not a reason to spend the bus fare."
-        )
-    note = f"Hand-audited file. Last checked {proc.last_verified}."
-    return CarrierGatePayload(
-        service_id=proc.service_id,
-        headline="Will this number ring on your SIM?",
-        stay_home_rule=stay,
-        lines=lines,
-        evidence=EvidenceLevel.AUDITED,
-        evidence_note=note,
-    ).model_dump()
+
+def _fees_from_steps(steps) -> str:
+    fees = [s.fee_lkr for s in steps if getattr(s, "fee_lkr", None)]
+    return " · ".join(fees[:3]) if fees else "See the official page in this file"
+
+
+def _time_from_steps(steps) -> str:
+    times = [s.estimated_time for s in steps if getattr(s, "estimated_time", None)]
+    return times[-1] if times else "See the official page in this file"
 
 
 def build_genui_widgets_for_process(
     proc: GovServiceProcess,
     branch_id: Optional[str] = None,
     user_query: str = "",
+    lang: LanguageCode = LanguageCode.EN,
 ) -> list[dict]:
     """Build strict schema-validated GenUI widget payloads for a government process."""
     widgets: list[dict] = []
-    q_lower = user_query.lower()
+    selected_branch = _select_branch(proc, branch_id, user_query)
+    audit_note = checked_file_note(lang, proc.last_verified)
 
-    # Check if we need a branching decision triage card first (e.g. A/L Certificate 2001+ vs Physical)
-    if (
-        proc.service_id == "al-certificate-attestation"
-        and not branch_id
-        and not any(k in q_lower for k in ["2001", "before 2001", "pre-2001", "receipt", "physical", "online", "digital", "direct"])
-    ):
-        triage = DecisionTriagePayload(
-            service_id=proc.service_id,
-            question="Before you leave home — which situation fits your A/L or O/L certificate?",
-            context_note=(
-                "Huge shortcut: Exams from 2001 onwards can often be attested 100% online without "
-                "visiting Battaramulla. Pick one below so I build your exact route:"
-            ),
-            options=[
-                DecisionOption(
-                    id="online-2001-plus",
-                    label="Exam in 2001 or later (Digital / Direct-to-MFA)",
-                    sublabel="Skip Battaramulla queues if your university accepts digital attestation",
-                    prompt_reply="My exam was in 2001 or later and I want the online Direct-to-MFA process.",
-                    badge="Fastest Route",
-                ),
-                DecisionOption(
-                    id="in-person-physical",
-                    label="Need physical stamp / Pre-2001 / Already have Exam receipt",
-                    sublabel="Step-by-step route for Pelawatta + Suhurupaya MFA appointment",
-                    prompt_reply="I need physical attestation in person (or I already have an Exam Dept receipt).",
-                    badge="In-Person + Trap Alerts",
-                ),
-            ],
+    if _needs_triage(proc, branch_id, user_query):
+        widgets.append(
+            DecisionTriagePayload(
+                service_id=proc.service_id,
+                question=proc.triage_question or "Which route in this file fits?",
+                context_note="Pick the route that matches your papers. The file has more than one.",
+                options=[
+                    DecisionOption(
+                        id=b.branch_id,
+                        label=b.label,
+                        sublabel=b.description,
+                        prompt_reply=b.label,
+                    )
+                    for b in proc.branches
+                ],
+            ).model_dump()
         )
-        widgets.append(triage.model_dump())
 
-    # Pick the best matching branch
-    selected_branch = proc.branches[0]
-    if branch_id:
-        for b in proc.branches:
-            if b.branch_id == branch_id:
-                selected_branch = b
-                break
-    elif proc.service_id == "al-certificate-attestation":
-        if any(k in q_lower for k in ["receipt", "battaramulla", "suhurupaya", "physical", "before 2001", "pre-2001", "1919", "mobitel", "appointment"]):
-            selected_branch = proc.branches[1]
-        elif any(k in q_lower for k in ["2001", "online", "digital", "direct"]):
-            selected_branch = proc.branches[0]
-
-    audit_note = (
-        f"Hand-audited file. Last checked {proc.last_verified}. "
-        "A model is not allowed to replace these steps."
-    )
-
-    carrier_gate = build_carrier_gate(proc, selected_branch)
-    if carrier_gate:
-        widgets.append(carrier_gate)
-
-    # Always surface Traps FIRST (stress-relief & anti-wasted-trip protection)
     if selected_branch.traps:
         widgets.append(
             TrapAlertPayload(
@@ -189,18 +137,16 @@ def build_genui_widgets_for_process(
             ).model_dump()
         )
 
-    # Journey Planner Card with interactive bag-packing checklist
-    total_cost = " ~LKR 1,500 – 3,000" if proc.service_id == "al-certificate-attestation" else "See step fees below"
-    total_time = "2–5 working days (Online)" if selected_branch.branch_id == "online-2001-plus" else "Plan 1–2 visits (book appointment first!)"
     widgets.append(
         JourneyPlannerPayload(
             service_id=proc.service_id,
             service_title=proc.title,
             branch_label=selected_branch.label,
-            total_estimated_time=total_time,
-            estimated_cost=total_cost,
+            total_estimated_time=_time_from_steps(selected_branch.steps),
+            estimated_cost=_fees_from_steps(selected_branch.steps),
             steps=selected_branch.steps,
             last_verified=proc.last_verified,
+            branch_id=selected_branch.branch_id,
             evidence=EvidenceLevel.AUDITED,
             evidence_note=audit_note,
         ).model_dump()
@@ -279,7 +225,7 @@ def build_genui_widgets_for_process(
             appointment_needed=any(s.appointment_required for s in selected_branch.steps),
             appointment_portal=next((s.appointment_url for s in selected_branch.steps if s.appointment_required and s.appointment_url), None),
             checklist_items=all_docs,
-            emergency_fallback="If a receipt phone number fails, do NOT travel unbooked — check eChannelling or Ralahami's Transparency Board first.",
+            emergency_fallback="If a number or page in this file fails, use the official source links. Do not travel on a guess.",
             evidence=EvidenceLevel.AUDITED,
             evidence_note=audit_note,
         ).model_dump()
@@ -289,13 +235,13 @@ def build_genui_widgets_for_process(
     widgets.append(
         FollowUpSuggestionsPayload(
             suggestions=[
-                "Check if I can do this 100% online",
-                "Show me how to book the eChannelling MFA slot",
-                "Report a broken number or wrong 1919 advice",
-                "Translate this checklist to Sinhala / Tamil",
+                "Can this be done online?",
+                "Show official links and numbers",
+                "I need this in Sinhala",
+                "I need this in Tamil",
             ]
         ).model_dump()
     )
 
-    return widgets
+    return translate_tree(widgets, lang)
 
