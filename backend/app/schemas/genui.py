@@ -50,6 +50,7 @@ class JourneyPlannerPayload(BaseModel):
     estimated_cost: str
     steps: list[ProcessStep]
     last_verified: str
+    branch_id: str = ""
     evidence: EvidenceLevel = EvidenceLevel.AUDITED
     evidence_note: str = ""
 
@@ -104,7 +105,7 @@ class CarrierLine(BaseModel):
 
 
 class CarrierGatePayload(BaseModel):
-    """Shown before any journey card when a phone number depends on the SIM."""
+    """Kept for older payloads. New replies do not emit this card."""
 
     widget_type: Literal["carrier_gate"] = "carrier_gate"
     service_id: str
@@ -192,6 +193,8 @@ class ChatMessageRequest(BaseModel):
     message: str = Field(min_length=1, max_length=3000)
     language: LanguageCode = LanguageCode.EN
     ephemeral_privacy: bool = True
+    service_id: Optional[str] = None
+    branch_id: Optional[str] = None
 
 
 class StreamEvent(BaseModel):
