@@ -6,10 +6,10 @@ Ask Ralahami before you pay the bus fare. A hand-audited government journey is s
 
 ## What a judge should see
 
-Open the home page and use **A/L Certificate → Foreign Ministry**.
+Open the home page and **Continue** to the desk. Ask for any of the six checked offices — passport, NIC, driving licence, police clearance, birth certificate, or A/L attestation.
 
-1. The first card asks whether the receipt number will ring on your SIM. Dialog, Hutch, and Airtel often fail. Mobitel sometimes connects. The appointment QR is on the office wall, not on the paper.
-2. Trap, journey, map, counter phrase, and readiness pass cards follow, each stamped with the audited file and the date it was last checked.
+1. The reply is the checked file for that office, not a guess about a mobile network or a one-off trap from another errand.
+2. Journey, map, counter phrase, and readiness pass cards follow, each stamped with the audited file and the date it was last checked. Warnings appear only when that file contains them.
 3. The counter card is meant to be shown to the clerk. Sinhala and Tamil are on the screen. Spoken audio is only a helper.
 4. Share the checklist to WhatsApp, or save the pass on the device.
 
@@ -39,9 +39,10 @@ bun run dev
 
 Or both from the repo root: `bun run dev`.
 
-- Citizen workspace: http://localhost:3000
+- Public site: http://localhost:3000
+- Civic desk: http://localhost:3000/desk
 - Broken Gov Radar: http://localhost:3000/transparency
-- Moderator console: http://localhost:3000/admin (dev token `ralahami-civic-admin`)
+- Moderator desk: http://localhost:3000/admin (sign in with the first owner from `ADMIN_BOOTSTRAP_USERNAME` / `ADMIN_BOOTSTRAP_PASSWORD` in the server environment)
 
 Tests:
 
