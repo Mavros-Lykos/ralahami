@@ -613,6 +613,82 @@ def test_research_without_a_phone_cannot_invent_one():
     assert cleaned.estimated_cost == "Verify on the official page"
     assert "011" not in cleaned.steps[0].instructions
 
+    free_plan = plan.model_copy(update={"estimated_cost": "Free", "steps": [plan.steps[0].model_copy(update={"fee_lkr": "Free"})]})
+    free_cleaned = scrub_plan(free_plan, "The Labour Department page describes the form.", [])
+    assert free_cleaned.estimated_cost == "Verify on the official page"
+    assert free_cleaned.steps[0].fee_lkr == "Verify on the official page"
+    kept_free = scrub_plan(free_plan, "The service is free.", [])
+    assert kept_free.estimated_cost == "Free"
+
+
+def test_lookup_plan_does_not_assign_an_unnamed_district():
+    from app.services.open_world_service import (
+        DynamicCivicPlan,
+        DynamicContactSchema,
+        DynamicStepSchema,
+        present_lookup_plan,
+    )
+
+    plan = DynamicCivicPlan(
+        service_slug="income-certificate",
+        service_title="Income Certificate",
+        ralahami_intro="Look at the checked file from your local Divisional Secretariat.",
+        total_estimated_time="See the official page",
+        estimated_cost="Verify on the official page",
+        steps=[
+            DynamicStepSchema(
+                step_number=1,
+                title="Ask for the certificate",
+                department="Divisional Secretariat - Colombo",
+                location="Local Divisional Secretariat Office",
+                maps_query="Divisional Secretariat",
+                estimated_time="See the official page",
+                fee_lkr="Verify on the official page",
+                required_documents=["The documents named on the official page"],
+                instructions="Use the local office.",
+            )
+        ],
+        traps=[],
+        contacts=[
+            DynamicContactSchema(
+                label="Divisional Secretariat - Colombo",
+                url="http://www.colombo.ds.gov.lk",
+            )
+        ],
+        follow_up_questions=[],
+    )
+    shown = present_lookup_plan(plan, "income certificate")
+    assert "checked file" not in shown.ralahami_intro.lower()
+    assert "Colombo" not in shown.steps[0].department
+    assert "Colombo" not in shown.contacts[0].label
+    named = present_lookup_plan(plan, "income certificate in Colombo")
+    assert "Colombo" in named.steps[0].department
+
+
+def test_unread_citation_must_name_the_asked_service():
+    from app.services.open_world_service import unread_page_fits_query
+
+    assert not unread_page_fits_query(
+        "character certificate",
+        {
+            "title": "Ministry of Defence",
+            "url": "https://www.mod.gov.lk/index.php/en/services/police-clearance-certificate",
+        },
+    )
+    assert unread_page_fits_query(
+        "character certificate",
+        {"title": "Character certificate", "url": "https://www.police.lk/character-certificate"},
+    )
+
+
+def test_gov_page_in_the_research_is_kept_when_grounding_is_a_redirect():
+    from app.services.open_world_service import gov_urls_named_in_research
+
+    found = gov_urls_named_in_research(
+        "The office is Inland Revenue. https://www.ird.gov.lk/en/eservices/sitepages/registration.aspx"
+    )
+    assert found[0]["url"].startswith("https://www.ird.gov.lk/")
+
 
 def test_citations_come_from_grounding_metadata():
     from app.services.open_world_service import citations_from_grounding
@@ -733,7 +809,7 @@ def test_broken_firestore_is_reported(monkeypatch, tmp_path):
         def __init__(self, *args, **kwargs):
             raise RuntimeError("firestore down")
 
-    monkeypatch.setattr("app.repositories.firestore_repo.FirestoreTransparencyRepository", Broken)
+    monkeypatch.setattr("app.repositories.factory.FirestoreTransparencyRepository", Broken)
     previous = repository_factory.repository_status
     try:
         create_transparency_repository()
@@ -750,7 +826,9 @@ def test_gap_fees_have_no_digits_and_conflicts_name_both_sources():
         assert_fee_policy(proc)
 
     passport = PROCESS_CATALOG["passport-application"]
-    widgets = build_genui_widgets_for_process(passport, user_query="what is the passport fee")
+    widgets = build_genui_widgets_for_process(
+        passport, branch_id="passport-standard", user_query="what is the passport fee"
+    )
     journey = next(w for w in widgets if w["widget_type"] == "journey_planner")
     blob = " ".join(step["fee_lkr"] for step in journey["steps"])
     assert "Verify on the official page" in blob
@@ -772,6 +850,7 @@ def test_wrong_office_pairs_do_not_open_the_other_file():
     assert find_matching_process("Revenue licence for a motorcycle").service_id == "revenue-licence"
     assert find_matching_process("How do I renew my driving licence").service_id == "driving-license"
     assert find_matching_process("Check my EPF balance").service_id == "epf-balance"
+    assert find_matching_process("how should i take a TIN no") is None
     assert find_matching_process("ETF claim status").service_id == "etf-balance"
     assert find_matching_process("register a business name").service_id == "business-name"
     assert find_matching_process("company registration on eroc").service_id == "company-registration"
@@ -885,6 +964,50 @@ def test_passport_first_vs_renewal_branch_selection():
     )
     if renew_journey:
         assert "renew" in renew_journey.get("branch_label", "").lower()
+
+
+def test_lookalike_questions_do_not_open_the_wrong_checked_file():
+    from app.agents.orchestrator import _resolve_process
+    from app.agents.tools import build_genui_widgets_for_process
+    from app.data.processes import PROCESS_CATALOG, find_matching_process
+
+    assert find_matching_process("date of birth correction") is None
+    assert find_matching_process("medical clearance certificate") is None
+    assert find_matching_process("O/L certificate") is None
+    assert find_matching_process("A/L certificate") is None
+    assert find_matching_process("ETF withdrawal") is None
+    assert find_matching_process("How do I get my A/L certificate attested?").service_id == "al-certificate-attestation"
+    assert find_matching_process("birth certificate copy fee").service_id == "birth-certificate"
+    assert find_matching_process("police clearance certificate").service_id == "police-clearance"
+    assert _resolve_process("where do I get a TIN number", "passport-application") is None
+    assert _resolve_process("What documents do I need?", "passport-application").service_id == "passport-application"
+
+    widgets = build_genui_widgets_for_process(
+        PROCESS_CATALOG["passport-application"], user_query="Sri Lankan passport"
+    )
+    types = [w.get("widget_type") for w in widgets]
+    assert "decision_triage" in types
+    assert "journey_planner" not in types
+    from app.schemas.civic import LanguageCode
+
+    sinhala = build_genui_widgets_for_process(
+        PROCESS_CATALOG["passport-application"],
+        user_query="Sri Lankan passport",
+        lang=LanguageCode.SI,
+    )
+    triage = next(w for w in sinhala if w.get("widget_type") == "decision_triage")
+    assert "පළමු" in triage["question"]
+    assert triage["options"][0]["prompt_reply"] == "Renewal — you already held a Sri Lankan passport"
+    assert find_matching_process("correct my birth certificate") is None
+    assert find_matching_process("birth certificate correction") is None
+    assert find_matching_process("birth certificate translation") is None
+    assert find_matching_process("rgd office") is None
+    assert find_matching_process("how to get a birth certificate").service_id == "birth-certificate"
+    assert find_matching_process("foreign passport") is None
+    assert find_matching_process("heavy vehicle licence") is None
+    assert find_matching_process("dmt vehicle registration") is None
+    assert find_matching_process("driving licence renewal").service_id == "driving-license"
+    assert find_matching_process("revenue licence for a motorcycle").service_id == "revenue-licence"
 
 
 def test_gap_and_conflict_fees_never_show_a_rupee_digit():
