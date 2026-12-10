@@ -23,13 +23,13 @@ export function TrapAlertCard({ data }: { data: TrapAlertData }) {
         <div className="mt-5 space-y-3">
           <p className={`text-lg font-semibold leading-snug ${tone.warnInk}`}>{first.title}</p>
           <GenBody>{first.description}</GenBody>
-          <p className={`rounded-xl border border-[#b7d4c4] ${tone.okPaper} px-4 py-4 text-base leading-8 ${tone.okInk}`}>
+          <p className={`rounded-xl border border-[#bfd6c2] ${tone.okPaper} px-4 py-4 text-base leading-8 ${tone.okInk}`}>
             {first.workaround}
           </p>
         </div>
       ) : null}
       {rest.length > 0 ? (
-        <SoftDetails summary={`${rest.length} more warning${rest.length === 1 ? "" : "s"}`}>
+        <SoftDetails summary={`${rest.length} ${t.cards.moreWarnings}`}>
           {rest.map((trap) => (
             <div key={trap.id} className="space-y-2">
               <p className={`text-base font-semibold ${tone.warnInk}`}>{trap.title}</p>
