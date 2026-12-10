@@ -82,8 +82,33 @@ export default function RalahamiHomePage() {
   const languageRef = useRef(language);
   languageRef.current = language;
   const replyRef = useRef<HTMLDivElement | null>(null);
+  const threadRef = useRef<HTMLDivElement | null>(null);
   const pinnedReplyRef = useRef<string | null>(null);
   const userScrolledUpRef = useRef(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("desk-scroll-lock");
+    const syncViewport = () => {
+      const view = window.visualViewport;
+      const height = view?.height ?? window.innerHeight;
+      const top = view?.offsetTop ?? 0;
+      root.style.setProperty("--desk-height", `${Math.round(height)}px`);
+      root.style.setProperty("--desk-top", `${Math.round(top)}px`);
+    };
+    syncViewport();
+    window.visualViewport?.addEventListener("resize", syncViewport);
+    window.visualViewport?.addEventListener("scroll", syncViewport);
+    window.addEventListener("resize", syncViewport);
+    return () => {
+      root.classList.remove("desk-scroll-lock");
+      root.style.removeProperty("--desk-height");
+      root.style.removeProperty("--desk-top");
+      window.visualViewport?.removeEventListener("resize", syncViewport);
+      window.visualViewport?.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("resize", syncViewport);
+    };
+  }, []);
 
   const reloadPasses = () => {
     try {
@@ -143,8 +168,16 @@ export default function RalahamiHomePage() {
     const last = turns[turns.length - 1];
     if (!last || last.role !== "ralahami" || userScrolledUpRef.current) return;
     if (pinnedReplyRef.current === last.id) return;
+    const target = replyRef.current;
+    const scroller = threadRef.current;
+    if (!target || !scroller) return;
     pinnedReplyRef.current = last.id;
-    replyRef.current?.scrollIntoView({ block: "start" });
+    const top =
+      target.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top +
+      scroller.scrollTop -
+      12;
+    scroller.scrollTo({ top: Math.max(0, top) });
   }, [turns]);
 
   useEffect(() => {
@@ -197,16 +230,7 @@ export default function RalahamiHomePage() {
             ...turn,
             widgets: [...rebuilt.widgets, ...extras],
             citations: rebuilt.citations.length ? rebuilt.citations : turn.citations,
-            text:
-              journey?.evidence === "audited" ||
-              turn.widgets.some(
-                (w) =>
-                  typeof w === "object" &&
-                  w !== null &&
-                  (w as { evidence?: string }).evidence === "audited"
-              )
-                ? rebuilt.intro
-                : turn.text,
+            text: rebuilt.intro || turn.text,
           };
         } catch {
           // Keep the streamed cards; labels still follow the new language.
@@ -332,15 +356,22 @@ export default function RalahamiHomePage() {
             }
             setIsStreaming(false);
           },
-          onError: () => {
+          onError: (err) => {
+            const limited = err.includes("Too many desk requests");
             setRalahamiState("alert");
-            setRalahamiCaption("The desk line dropped. Check you are online, then ask again — tea stays poured.");
+            setRalahamiCaption(
+              limited
+                ? err
+                : "The desk line dropped. Check you are online, then ask again — tea stays poured."
+            );
             setTurns((prev) =>
               prev.map((t) =>
                 t.id === botTurnId
                   ? {
                       ...t,
-                      text: "The desk could not be reached. Check that you are online and try again.",
+                      text: limited
+                        ? err
+                        : "The desk could not be reached. Check that you are online and try again.",
                     }
                   : t
               )
@@ -455,7 +486,7 @@ export default function RalahamiHomePage() {
   };
 
   return (
-    <div className="desk-viewport flex min-w-0 flex-col overflow-x-hidden">
+    <div className="desk-viewport flex min-w-0 flex-col">
       <CivicHeader
         savedPassesCount={savedPasses.length}
         onTogglePassesDrawer={() => setShowPassesDrawer((v) => !v)}
@@ -506,11 +537,12 @@ export default function RalahamiHomePage() {
         )}
 
         <div
-          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-3 sm:py-4"
+          ref={threadRef}
+          className="desk-thread py-3 sm:py-4"
           onScroll={(event) => {
             const node = event.currentTarget;
-            const nearTop = node.scrollTop < 48;
-            if (!nearTop) userScrolledUpRef.current = true;
+            const distanceFromEnd = node.scrollHeight - node.scrollTop - node.clientHeight;
+            userScrolledUpRef.current = distanceFromEnd > 80;
           }}
         >
         {turns.length === 0 && (
