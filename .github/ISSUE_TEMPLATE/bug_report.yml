@@ -1,5 +1,5 @@
 name: Bug report
-description: Something on the desk, Radar, or moderator screens is wrong.
+description: Something on the desk, Radar, guides, or moderator screens is wrong.
 title: "[Bug] "
 labels: ["bug"]
 body:
@@ -7,7 +7,20 @@ body:
     id: did
     attributes:
       label: What you did
-      description: The question, the language, and the page. Do not include an identity number or a document photo.
+      description: The question, the language (Sinhala, Tamil, or English), and the page. Do not include an identity number or a document photo.
+      placeholder: I asked in English, on the desk, how to renew a passport.
+    validations:
+      required: true
+  - type: dropdown
+    id: stamp
+    attributes:
+      label: Which stamp was on the card
+      options:
+        - Hand-audited
+        - Search-grounded
+        - Unknown
+        - Source conflict
+        - I did not get a card
     validations:
       required: true
   - type: textarea
@@ -29,3 +42,10 @@ body:
       description: The commit you were running, if you know it.
     validations:
       required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before you submit
+      options:
+        - label: This report has no identity number, passport number, personal mobile, or photo of a document.
+          required: true
