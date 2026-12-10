@@ -17,49 +17,57 @@ export default function OfficeRouteMapInner({ stops }: { stops: StopItem[] }) {
   const mapRef = useRef<L.Map | null>(null);
 
   useEffect(() => {
-    if (!containerRef.current || stops.length === 0) return;
-    if (mapRef.current) {
-      mapRef.current.remove();
-      mapRef.current = null;
-    }
+    const node = containerRef.current;
+    if (!node || stops.length === 0) return;
 
-    const map = L.map(containerRef.current, {
-      scrollWheelZoom: false,
-      preferCanvas: true,
-      zoomAnimation: false,
-      fadeAnimation: false,
-      markerZoomAnimation: false,
-    }).setView([stops[0].lat, stops[0].lng], 14);
+    let map: L.Map | null = null;
+    let cancelled = false;
+    const frame = requestAnimationFrame(() => {
+      if (cancelled || !node.isConnected) return;
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      updateWhenIdle: true,
-      keepBuffer: 1,
-      maxZoom: 16,
-    }).addTo(map);
+      map = L.map(node, {
+        scrollWheelZoom: false,
+        zoomAnimation: false,
+        fadeAnimation: false,
+        markerZoomAnimation: false,
+      }).setView([stops[0].lat, stops[0].lng], 14);
 
-    const coords: [number, number][] = [];
-    stops.forEach((s) => {
-      coords.push([s.lat, s.lng]);
-      const icon = L.divIcon({
-        className: "ralahami-map-pin",
-        html: `<div style="background:#0e4a3c;color:#fff;width:26px;height:26px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;border:2px solid #FBF7F0;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${s.step_number}</div>`,
-        iconSize: [26, 26],
-        iconAnchor: [13, 13],
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        updateWhenIdle: true,
+        keepBuffer: 1,
+        maxZoom: 16,
+      }).addTo(map);
+
+      const coords: [number, number][] = [];
+      stops.forEach((s) => {
+        coords.push([s.lat, s.lng]);
+        const icon = L.divIcon({
+          className: "ralahami-map-pin",
+          html: `<div style="background:#0e4a3c;color:#fff;width:26px;height:26px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;border:2px solid #FBF7F0;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${s.step_number}</div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+        });
+        L.marker([s.lat, s.lng], { icon })
+          .addTo(map as L.Map)
+          .bindPopup(`<strong>Step ${s.step_number}: ${s.name}</strong><br/>${s.note}`);
       });
-      L.marker([s.lat, s.lng], { icon })
-        .addTo(map)
-        .bindPopup(`<strong>Step ${s.step_number}: ${s.name}</strong><br/>${s.note}`);
+
+      if (coords.length > 1) {
+        L.polyline(coords, { color: "#b4530a", weight: 3, dashArray: "6 6" }).addTo(map);
+        map.fitBounds(L.latLngBounds(coords), { padding: [36, 36] });
+      }
+
+      mapRef.current = map;
     });
 
-    if (coords.length > 1) {
-      L.polyline(coords, { color: "#b4530a", weight: 3, dashArray: "6 6" }).addTo(map);
-      map.fitBounds(L.latLngBounds(coords), { padding: [36, 36] });
-    }
-
-    mapRef.current = map;
     return () => {
-      map.remove();
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      if (map) {
+        map.off();
+        map.remove();
+      }
       mapRef.current = null;
     };
   }, [stops]);
