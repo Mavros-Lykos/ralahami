@@ -126,6 +126,11 @@ type Copy = {
     flagSubmit: string;
     flagSending: string;
     flagSent: string;
+    pagePrevious: string;
+    pageNext: string;
+    pageStatus: string;
+    reportsPages: string;
+    checksPages: string;
   };
   how: { kicker: string; h1: string; intro: string; steps: { h: string; p: string }[]; cta: string };
   why: { kicker: string; h1: string; story: string[]; learn: { h: string; p: string }[] };
@@ -373,6 +378,11 @@ const copy: Record<LanguageCode, Copy> = {
       flagSubmit: "Send to Radar",
       flagSending: "Sending…",
       flagSent: "Logged on Radar.",
+      pagePrevious: "Previous",
+      pageNext: "Next",
+      pageStatus: "Page {page} of {pages}",
+      reportsPages: "Citizen report pages",
+      checksPages: "Site check pages",
     },
     how: {
       kicker: "How it works",
@@ -644,6 +654,11 @@ const copy: Record<LanguageCode, Copy> = {
       flagSubmit: "රේඩාර් වෙත යවන්න",
       flagSending: "යවමින්…",
       flagSent: "රේඩාර්හි සටහන් විය.",
+      pagePrevious: "පෙර",
+      pageNext: "ඊළඟ",
+      pageStatus: "පිටුව {page} / {pages}",
+      reportsPages: "පුරවැසි වාර්තා පිටු",
+      checksPages: "වෙබ් අඩවි පරීක්ෂා පිටු",
     },
     how: {
       kicker: "එය වැඩ කරන හැටි",
@@ -915,6 +930,11 @@ const copy: Record<LanguageCode, Copy> = {
       flagSubmit: "ராடாருக்கு அனுப்பு",
       flagSending: "அனுப்புகிறது…",
       flagSent: "ராடாரில் பதிவானது.",
+      pagePrevious: "முந்தைய",
+      pageNext: "அடுத்த",
+      pageStatus: "பக்கம் {page} / {pages}",
+      reportsPages: "குடிமக்கள் அறிக்கைப் பக்கங்கள்",
+      checksPages: "தளச் சரிபார்ப்புப் பக்கங்கள்",
     },
     how: {
       kicker: "இது எப்படி வேலை செய்கிறது",
