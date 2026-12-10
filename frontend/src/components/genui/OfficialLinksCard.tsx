@@ -28,6 +28,7 @@ export function OfficialLinksCard({
     broken: t.cards.statusBroken,
     carrier_locked: t.cards.statusCarrier,
     unverified: t.cards.statusUnverified,
+    rejected: t.cards.statusBroken,
   };
 
   return (
