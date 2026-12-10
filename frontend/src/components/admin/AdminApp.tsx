@@ -8,7 +8,7 @@ function AdminGate({ children }: { children: ReactNode }) {
   const { ready, signedIn } = useAdminSession();
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f3f6f4] text-[#3d5c50]">
+      <div className="flex min-h-dvh items-center justify-center bg-[#faf7ef] text-[#3d5a50]">
         Opening desk…
       </div>
     );
