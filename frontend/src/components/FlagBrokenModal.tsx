@@ -65,15 +65,15 @@ export function FlagBrokenModal({
             className="w-full max-w-md rounded-3xl border border-[#E5DEC9] bg-[#FBF7F0] p-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2 text-[#C2410C]">
+              <div className="flex items-center gap-2 text-[#b4530a]">
                 <Flag className="w-5 h-5" />
-                <h3 className="text-lg font-bold text-[#1C1917]">
+                <h3 className="text-lg font-bold text-[#132c26]">
                   Flag Broken Government Info
                 </h3>
               </div>
               <button
                 onClick={onClose}
-                className="rounded-full p-1 text-[#78716C] hover:bg-[#EFE7D6] cursor-pointer"
+                className="rounded-full p-1 text-[#6b857a] hover:bg-[#EFE7D6] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -93,14 +93,14 @@ export function FlagBrokenModal({
                     setSubmitted(false);
                     onClose();
                   }}
-                  className="mt-4 rounded-xl bg-[#0F3D3E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B2D2E] cursor-pointer"
+                  className="mt-4 rounded-xl bg-[#0e4a3c] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0a352c] cursor-pointer"
                 >
                   Done
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-                <p className="text-xs text-[#57534E]">
+                <p className="text-xs text-[#3d5a50]">
                   Report a dead phone number, a broken `.gov.lk` link, or wrong counter advice. Do not include your NIC or mobile number.
                 </p>
 
@@ -111,12 +111,12 @@ export function FlagBrokenModal({
                   <select
                     value={issueType}
                     onChange={(e) => setIssueType(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm text-[#1C1917]"
+                    className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm text-[#132c26]"
                   >
                     <option value="dead_phone">Phone number not answering / disconnected</option>
                     <option value="carrier_locked">Phone number did not work from my phone</option>
                     <option value="broken_link">Website / portal link broken or timing out</option>
-                    <option value="wrong_hotline_info">1919 or counter staff gave wrong/incomplete info</option>
+                    <option value="wrong_hotline_info">A helpline or counter gave wrong/incomplete info</option>
                     <option value="hidden_qr">QR code / appointment link only visible on office wall</option>
                   </select>
                 </div>
@@ -131,7 +131,7 @@ export function FlagBrokenModal({
                     value={targetValue}
                     onChange={(e) => setTargetValue(e.target.value)}
                     placeholder="e.g. 011-2784208 or mfa.gov.lk"
-                    className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm text-[#1C1917]"
+                    className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm text-[#132c26]"
                   />
                 </div>
 
@@ -146,7 +146,7 @@ export function FlagBrokenModal({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="What happened at the office or on the phone. Do not include your NIC or mobile number."
-                    className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm text-[#1C1917]"
+                    className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm text-[#132c26]"
                   />
                 </div>
 
@@ -154,14 +154,14 @@ export function FlagBrokenModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-xl px-4 py-2 text-xs font-semibold text-[#57534E] hover:bg-[#EFE7D6] cursor-pointer"
+                    className="rounded-xl px-4 py-2 text-xs font-semibold text-[#3d5a50] hover:bg-[#EFE7D6] cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-xl bg-[#C2410C] px-4 py-2 text-xs font-bold text-white hover:bg-[#9A3412] disabled:opacity-50 cursor-pointer"
+                    className="rounded-xl bg-[#b4530a] px-4 py-2 text-xs font-bold text-white hover:bg-[#7c2d12] disabled:opacity-50 cursor-pointer"
                   >
                     {submitting ? "Logging Flag..." : "Flag & Warn Citizens"}
                   </button>
