@@ -6,7 +6,7 @@ import {
   RalahamiState,
   ReadinessPass,
 } from "@/lib/genui-schemas";
-import { streamRalahamiChat, uploadReceiptToRalahami } from "@/lib/api";
+import { fetchProcessCards, streamRalahamiChat, uploadReceiptToRalahami } from "@/lib/api";
 import { QUICK_SCENARIOS } from "@/data/quick-scenarios";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { CivicHeader } from "@/components/CivicHeader";
@@ -20,9 +20,11 @@ import {
   DeskCompose,
   PaperReply,
 } from "@/components/chat/GenerativeThread";
+import { PAGE_PORTRAITS, portraitForState } from "@/lib/ralahami-persona";
 import {
   Camera,
   ExternalLink,
+  Globe2,
   Lock,
   Mic,
   MicOff,
@@ -54,8 +56,12 @@ export default function RalahamiHomePage() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [savedPasses, setSavedPasses] = useState<ReadinessPass[]>([]);
   const [showPassesDrawer, setShowPassesDrawer] = useState(false);
+  const [voiceNote, setVoiceNote] = useState("");
+  const [linkState, setLinkState] = useState<"online" | "offline" | "restored">("online");
 
   const activityLine = useDeskActivity(ralahamiState, language, thinkingSteps);
+  const prevLanguageRef = useRef(language);
+  const [langNote, setLangNote] = useState("");
 
   const abortRef = useRef<AbortController | null>(null);
   const officeRef = useRef<{ serviceId?: string; branchId?: string }>({});
@@ -72,11 +78,14 @@ export default function RalahamiHomePage() {
     }
   }
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const composerRef = useRef<HTMLInputElement | null>(null);
+  const languageRef = useRef(language);
+  languageRef.current = language;
   const replyRef = useRef<HTMLDivElement | null>(null);
   const pinnedReplyRef = useRef<string | null>(null);
   const userScrolledUpRef = useRef(false);
 
-  useEffect(() => {
+  const reloadPasses = () => {
     try {
       const saved = JSON.parse(
         localStorage.getItem("ralahami_saved_passes") || "[]"
@@ -85,7 +94,50 @@ export default function RalahamiHomePage() {
     } catch {
       // ignore
     }
+  };
+
+  useEffect(() => {
+    reloadPasses();
   }, [showPassesDrawer]);
+
+  useEffect(() => {
+    const openSaved = () => {
+      reloadPasses();
+      setShowPassesDrawer(true);
+    };
+    const goOffline = () => {
+      setLinkState("offline");
+      openSaved();
+    };
+    const goOnline = () => {
+      setLinkState("restored");
+      window.setTimeout(() => {
+        setLinkState((current) => (current === "restored" ? "online" : current));
+      }, 6000);
+    };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) goOffline();
+    if (new URLSearchParams(window.location.search).get("passes") === "1") openSaved();
+    window.addEventListener("offline", goOffline);
+    window.addEventListener("online", goOnline);
+    return () => {
+      window.removeEventListener("offline", goOffline);
+      window.removeEventListener("online", goOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onChanged = () => reloadPasses();
+    const onOpen = () => {
+      reloadPasses();
+      setShowPassesDrawer(true);
+    };
+    window.addEventListener("ralahami-passes-changed", onChanged);
+    window.addEventListener("ralahami-open-passes", onOpen);
+    return () => {
+      window.removeEventListener("ralahami-passes-changed", onChanged);
+      window.removeEventListener("ralahami-open-passes", onOpen);
+    };
+  }, []);
 
   useEffect(() => {
     const last = turns[turns.length - 1];
@@ -95,9 +147,97 @@ export default function RalahamiHomePage() {
     replyRef.current?.scrollIntoView({ block: "start" });
   }, [turns]);
 
-  const sendMessage = async (textToSend: string) => {
+  useEffect(() => {
+    if (prevLanguageRef.current === language) return;
+    const previous = prevLanguageRef.current;
+    prevLanguageRef.current = language;
+    setLangNote(t.desk.langNext);
+
+    setInput((current) => {
+      const index = QUICK_SCENARIOS[previous].findIndex((item) => item.prompt === current);
+      if (index < 0) return current;
+      return QUICK_SCENARIOS[language][index]?.prompt ?? current;
+    });
+
+    if (turns.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      const snapshot = turns;
+      const nextTurns = [...snapshot];
+      for (let i = 0; i < nextTurns.length; i += 1) {
+        const turn = nextTurns[i];
+        if (turn.role !== "ralahami" || turn.widgets.length === 0) continue;
+        const journey = turn.widgets.find(
+          (w) =>
+            typeof w === "object" &&
+            w !== null &&
+            (w as { widget_type?: string }).widget_type === "journey_planner"
+        ) as { service_id?: string; branch_id?: string; evidence?: string } | undefined;
+        const anyService = turn.widgets.find(
+          (w) => typeof w === "object" && w !== null && (w as { service_id?: string }).service_id
+        ) as { service_id?: string } | undefined;
+        const serviceId = journey?.service_id || anyService?.service_id;
+        if (!serviceId) continue;
+        const priorUser = [...nextTurns.slice(0, i)].reverse().find((item) => item.role === "user");
+        try {
+          const rebuilt = await fetchProcessCards(
+            serviceId,
+            language,
+            journey?.branch_id,
+            priorUser?.text
+          );
+          if (cancelled) return;
+          const extras = turn.widgets.filter((w) => {
+            if (typeof w !== "object" || w === null) return false;
+            const type = (w as { widget_type?: string }).widget_type;
+            return type === "validated_banner" || type === "receipt_diagnosis";
+          });
+          nextTurns[i] = {
+            ...turn,
+            widgets: [...rebuilt.widgets, ...extras],
+            citations: rebuilt.citations.length ? rebuilt.citations : turn.citations,
+            text:
+              journey?.evidence === "audited" ||
+              turn.widgets.some(
+                (w) =>
+                  typeof w === "object" &&
+                  w !== null &&
+                  (w as { evidence?: string }).evidence === "audited"
+              )
+                ? rebuilt.intro
+                : turn.text,
+          };
+        } catch {
+          // Keep the streamed cards; labels still follow the new language.
+        }
+      }
+      if (!cancelled) setTurns(nextTurns);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // Relocalize when the header language changes, using the turns present at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [language]);
+
+  const sendMessage = async (textToSend: string, forceKeepOffice = false) => {
     const clean = textToSend.trim();
     if (!clean || isStreaming) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setLinkState("offline");
+      reloadPasses();
+      setShowPassesDrawer(true);
+      setVoiceNote(t.desk.offlineAsk);
+      return;
+    }
+    const keepOffice =
+      forceKeepOffice ||
+      /^(what|which|show|can this|documents|fee|fees|hours|where)\b/i.test(clean);
+    if (!keepOffice) {
+      officeRef.current = {};
+    }
 
     userScrolledUpRef.current = false;
     pinnedReplyRef.current = null;
@@ -122,7 +262,7 @@ export default function RalahamiHomePage() {
         {
           sessionId: sessionRef.current || "tab",
           message: clean,
-          language,
+          language: languageRef.current,
           ephemeralPrivacy: true,
           serviceId: officeRef.current.serviceId,
           branchId: officeRef.current.branchId,
@@ -194,7 +334,7 @@ export default function RalahamiHomePage() {
           },
           onError: () => {
             setRalahamiState("alert");
-            setRalahamiCaption("The desk could not be reached. Check that you are online and try again.");
+            setRalahamiCaption("The desk line dropped. Check you are online, then ask again — tea stays poured.");
             setTurns((prev) =>
               prev.map((t) =>
                 t.id === botTurnId
@@ -236,6 +376,7 @@ export default function RalahamiHomePage() {
       sendMessage(transcript);
     },
     onStopListening: () => setRalahamiState("idle"),
+    onUnavailable: () => setVoiceNote(t.desk.voiceMissing),
   });
 
   const stopGenerating = () => {
@@ -243,7 +384,7 @@ export default function RalahamiHomePage() {
     setIsStreaming(false);
     setRalahamiState("idle");
     setRalahamiCaption(
-      "Stopped right there — take your time and ask whenever ready."
+      "Pen down. The tea is still warm — ask again when you are ready."
     );
   };
 
@@ -254,7 +395,7 @@ export default function RalahamiHomePage() {
 
     setRalahamiState("reading_doc");
     setRalahamiCaption(
-      "Putting on my reading glasses to inspect your receipt / notice..."
+      "Reading glasses on. Fine print first — I am not storing the photo."
     );
     setThinkingSteps([
       { step: `Scanning ${file.name} in RAM (not stored)`, status: "running" },
@@ -285,7 +426,7 @@ export default function RalahamiHomePage() {
         { step: "Matched extracted department to official workflow", status: "done" },
       ]);
       setRalahamiState((res.persona_state as RalahamiState) || "alert");
-      setRalahamiCaption("Found exactly what this receipt means — read the warnings!");
+      setRalahamiCaption("Receipt matched. Read the warnings before you catch any bus.");
       setTurns((prev) =>
         prev.map((t) =>
           t.id === botTurnId
@@ -299,13 +440,13 @@ export default function RalahamiHomePage() {
       );
     } catch {
       setRalahamiState("alert");
-      setRalahamiCaption("I could not read that photo.");
+      setRalahamiCaption("That photo is too fuzzy for these glasses — try a clearer shot.");
       setTurns((prev) =>
         prev.map((t) =>
           t.id === botTurnId
             ? {
                 ...t,
-                text: "I could not read that photo. Use a clear JPEG, PNG, or WebP under 8MB.",
+                text: "That photo is too fuzzy for these glasses. Send a clear JPEG, PNG, or WebP under 8MB — no need to crop out the fine print.",
               }
             : t
         )
@@ -314,13 +455,40 @@ export default function RalahamiHomePage() {
   };
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="desk-viewport flex min-w-0 flex-col overflow-x-hidden">
       <CivicHeader
         savedPassesCount={savedPasses.length}
         onTogglePassesDrawer={() => setShowPassesDrawer((v) => !v)}
       />
 
-      <main id="main" className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col">
+      <main id="main" className="site-main flex max-w-3xl min-h-0 min-w-0 flex-1 flex-col">
+        {linkState === "offline" ? (
+          <div
+            role="status"
+            className="mx-3 mt-3 rounded-xl border border-[#e8c97a] bg-[#fdf3e3] px-4 py-3 text-sm text-[#7c2d12] sm:mx-4"
+          >
+            <p className="font-semibold">{t.desk.offlineTitle}</p>
+            <p className="mt-1 leading-6">{t.desk.offlineBody}</p>
+            <button
+              type="button"
+              onClick={() => {
+                reloadPasses();
+                setShowPassesDrawer(true);
+              }}
+              className="mt-2 font-semibold underline underline-offset-4"
+            >
+              {t.cards.savedPasses}
+            </button>
+          </div>
+        ) : null}
+        {linkState === "restored" ? (
+          <div
+            role="status"
+            className="mx-3 mt-3 rounded-xl border border-[#bfd6c2] bg-[#eef5ee] px-4 py-3 text-sm font-semibold text-[#1b4d2e] sm:mx-4"
+          >
+            {t.desk.onlineAgain}
+          </div>
+        ) : null}
         <OfflinePassesDrawer
           open={showPassesDrawer}
           passes={savedPasses}
@@ -331,8 +499,14 @@ export default function RalahamiHomePage() {
           }}
         />
 
+        {turns.length === 0 && (
+          <p className="mx-3 mt-3 rounded-full border border-[#dccfb2] bg-[#f1ecdf] px-3 py-1.5 text-center text-[11px] font-medium text-[#3d5a50] sm:mx-4 sm:text-xs">
+            {t.desk.stampIndependent}
+          </p>
+        )}
+
         <div
-          className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-3 sm:py-4"
           onScroll={(event) => {
             const node = event.currentTarget;
             const nearTop = node.scrollTop < 48;
@@ -340,28 +514,64 @@ export default function RalahamiHomePage() {
           }}
         >
         {turns.length === 0 && (
-          <div className="flex h-full flex-col items-center justify-center px-4 text-center">
-            <img
-              src="/ralahami/ralahami-idle.jpg"
-              alt=""
-              className="h-28 w-28 rounded-2xl object-cover"
-            />
-            <p className="mt-4 max-w-sm text-base leading-7 text-[#143028]">
+          <div className="flex min-h-0 flex-col items-center justify-start px-1 py-4 text-center sm:justify-center sm:px-4 sm:py-8">
+            <div className="portrait-stage is-idle animate-gentle-float relative">
+              <div className="absolute -inset-3 rounded-[2rem] border border-[#dccfb2] bg-[#fffdf7] shadow-[0_18px_40px_-24px_rgba(19,44,38,0.45)]" aria-hidden />
+              <img
+                src={PAGE_PORTRAITS.deskEmpty}
+                alt=""
+                className="relative h-28 w-28 rounded-[1.5rem] border-4 border-white object-cover shadow-inner sm:h-36 sm:w-36"
+              />
+              <span className="steam" /><span className="steam s2" /><span className="steam s3" />
+            </div>
+            <p className="reveal mt-5 max-w-md font-display text-base leading-7 text-[#132c26] sm:mt-7 sm:text-lg sm:leading-8 md:text-xl" style={{ animationDelay: "120ms" }}>
               {t.desk.greet}
             </p>
-            <div className="mt-5 flex max-w-md flex-wrap justify-center gap-2">
-                {QUICK_SCENARIOS[language].map((item) => (
-                  <button
-                    key={item.title}
-                    type="button"
-                    onClick={() => sendMessage(item.prompt)}
-                    className="text-sm text-[#0e4a3c] underline underline-offset-4"
-                  >
+            <p className="reveal mt-2 max-w-sm text-sm leading-6 text-[#3d5a50]" style={{ animationDelay: "200ms" }}>
+              {t.desk.photoNote}
+            </p>
+            <p className="reveal mt-6 max-w-lg text-sm font-semibold text-[#132c26]" style={{ animationDelay: "220ms" }}>
+              {t.desk.teachHeading}
+            </p>
+            <p className="reveal mt-1 max-w-lg text-sm leading-6 text-[#3d5a50]" style={{ animationDelay: "230ms" }}>
+              {t.desk.teachHint}
+            </p>
+            <ul className="reveal mt-6 w-full max-w-lg space-y-2 text-left" style={{ animationDelay: "240ms" }}>
+              {[
+                { Icon: Mic, text: t.desk.hintVoice },
+                { Icon: Camera, text: t.desk.hintPhoto },
+                { Icon: Globe2, text: t.desk.hintLang },
+              ].map(({ Icon, text }) => (
+                <li key={text} className="flex items-center gap-3 rounded-xl border border-[#dccfb2] bg-[#fffdf7] px-4 py-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1ecdf] text-[#0e4a3c]">
+                    <Icon className="h-[18px] w-[18px]" aria-hidden />
+                  </span>
+                  <span className="text-sm leading-5 text-[#3d5a50]">{text}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 grid w-full max-w-lg gap-2.5 sm:grid-cols-2">
+              {QUICK_SCENARIOS[language].map((item, i) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => {
+                    setInput(item.prompt);
+                    composerRef.current?.focus();
+                  }}
+                  style={{ animationDelay: `${280 + i * 70}ms` }}
+                  className="reveal group flex min-h-[3.25rem] flex-col items-stretch gap-1 rounded-xl border border-[#dccfb2] bg-[#fffdf7] px-4 py-3.5 text-left shadow-[0_1px_2px_rgba(19,44,38,0.05)] transition active:scale-[0.99] hover:-translate-y-0.5 hover:border-[#0e4a3c] hover:shadow-[0_8px_20px_-10px_rgba(14,74,60,0.35)]"
+                  aria-label={`${t.desk.teachFill}: ${item.title}`}
+                >
+                  <span className="flex items-center justify-between gap-3 text-base font-medium text-[#132c26] sm:text-sm">
                     {item.title}
-                  </button>
-                ))}
-              </div>
+                    <span aria-hidden className="text-[#b8a77f] transition group-hover:translate-x-0.5 group-hover:text-[#0e4a3c]">→</span>
+                  </span>
+                  <span className="text-xs leading-5 text-[#3d5a50]">{item.subtitle}</span>
+                </button>
+              ))}
             </div>
+          </div>
         )}
 
         <div className="space-y-6">
@@ -375,29 +585,41 @@ export default function RalahamiHomePage() {
                   ? replyRef
                   : undefined
               }
-              className={`flex scroll-mt-3 ${turn.role === "user" ? "justify-end" : "items-start gap-3"}`}
+              className={`flex scroll-mt-3 ${turn.role === "user" ? "justify-end" : "items-start gap-3"} ${
+                turn.id === turns[turns.length - 1]?.id ? "" : ""
+              }`}
             >
               {turn.role === "user" ? (
                 <CitizenNote text={turn.text} />
               ) : (
                 <>
-                  <img
-                    src={
+                  <span
+                    className={`portrait-stage mt-1 relative h-9 w-9 shrink-0 overflow-hidden rounded-full ring-1 ring-[#dccfb2] ${
                       ralahamiState === "alert"
-                        ? "/ralahami/ralahami-alert.jpg"
+                        ? "is-alert"
                         : ralahamiState === "ready"
-                          ? "/ralahami/ralahami-ready.jpg"
-                          : ralahamiState === "thinking" || ralahamiState === "reading_doc"
-                            ? "/ralahami/ralahami-thinking.jpg"
-                            : "/ralahami/ralahami-idle.jpg"
-                    }
-                    alt=""
-                    className="mt-1 h-8 w-8 shrink-0 rounded-full object-cover"
-                  />
+                          ? "is-ready"
+                          : ralahamiState === "listening"
+                            ? "is-listening"
+                            : ralahamiState === "thinking" || ralahamiState === "reading_doc"
+                              ? "is-thinking"
+                              : "is-idle"
+                    }`}
+                  >
+                    <img
+                      src={portraitForState(ralahamiState)}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="glint" aria-hidden />
+                    <span className="wave-row" aria-hidden>
+                      <span className="wave-bar" /><span className="wave-bar" /><span className="wave-bar" /><span className="wave-bar" /><span className="wave-bar" />
+                    </span>
+                  </span>
                   <div className="min-w-0 flex-1 space-y-3">
                   {turn.guardrailNotice && (
-                    <p className="text-xs text-[#57534E]">
-                      <Lock className="mr-1 inline h-3 w-3" />
+                    <p className="inline-flex items-center gap-1.5 rounded-full border border-[#e8c97a] bg-[#fdf3e3] px-3 py-1 text-xs text-[#7c2d12]">
+                      <Lock className="h-3 w-3" />
                       {turn.guardrailNotice}
                     </p>
                   )}
@@ -415,20 +637,20 @@ export default function RalahamiHomePage() {
                     <GenUIStack
                       widgets={turn.widgets}
                       language={language}
-                      onQuickPrompt={sendMessage}
+                      onQuickPrompt={(prompt) => sendMessage(prompt, true)}
                     />
                   ) : null}
 
                   {turn.citations.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="text-xs text-[#78716C]">{t.desk.sources}</span>
+                      <span className="text-xs text-[#6b857a]">{t.desk.sources}</span>
                       {turn.citations.map((cit) => (
                         <a
                           key={cit.url}
                           href={cit.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full border border-[#D6CFC0] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#0F3D3E] hover:underline"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#dccfb2] bg-[#fffdf7] px-2.5 py-0.5 text-[11px] font-medium text-[#0e4a3c] transition hover:border-[#0e4a3c]"
                         >
                           {cit.title.replace(/^https?:\/\//, "").slice(0, 36)}
                           <ExternalLink className="w-2.5 h-2.5" />
@@ -475,10 +697,42 @@ export default function RalahamiHomePage() {
         </div>
       </main>
 
-      <footer className="shrink-0 border-t border-[#c5ddd0] bg-[#f7faf8]">
-        <div className="mx-auto max-w-3xl px-4 py-3">
-          <div className="mb-2 flex items-center justify-between text-xs text-[#78716C]">
-            <span className="truncate">{isStreaming ? activityLine : "Ralahami"}</span>
+      <footer className="footer-safe shrink-0 border-t border-[#dccfb2] bg-[#faf7ef]/95 backdrop-blur-sm">
+        <div className="site-main max-w-3xl py-2.5 sm:py-3">
+          <div className="mb-2 flex min-w-0 items-center justify-between gap-2 text-xs text-[#6b857a]">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span
+                className={`portrait-stage relative h-7 w-7 shrink-0 overflow-hidden rounded-full ring-1 ring-[#dccfb2] ${
+                  ralahamiState === "alert"
+                    ? "is-alert"
+                    : ralahamiState === "ready"
+                      ? "is-ready"
+                      : ralahamiState === "listening"
+                        ? "is-listening"
+                        : ralahamiState === "thinking" || ralahamiState === "reading_doc"
+                          ? "is-thinking"
+                          : "is-idle"
+                }`}
+                aria-hidden
+              >
+                <img
+                  src={portraitForState(ralahamiState)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+                <span className="steam s1" />
+                <span className="glint" />
+              </span>
+              <span
+                key={ralahamiCaption || activityLine}
+                className="activity-swap min-w-0 flex-1 truncate text-[#3d5a50]"
+                title={ralahamiCaption || activityLine}
+              >
+                {isStreaming || ralahamiCaption
+                  ? ralahamiCaption || activityLine
+                  : activityLine}
+              </span>
+            </div>
             {turns.length > 0 && (
               <button
                 type="button"
@@ -489,81 +743,99 @@ export default function RalahamiHomePage() {
                   setRalahamiState("idle");
                   setRalahamiCaption(undefined);
                 }}
-                className="inline-flex items-center gap-1 hover:text-[#1C1917]"
+                className="touch-target-sm inline-flex shrink-0 items-center gap-1 rounded-md px-2 hover:bg-[#f1ecdf] hover:text-[#132c26]"
+                aria-label={t.desk.newChat}
               >
                 <RotateCcw className="h-3 w-3" />
-                {t.desk.newChat}
+                <span className="hidden min-[400px]:inline">{t.desk.newChat}</span>
               </button>
             )}
           </div>
+          {voiceNote ? (
+            <p className="mb-2 rounded-lg border border-[#e8c97a] bg-[#fdf3e3] px-3 py-1.5 text-sm text-[#7c2d12]" role="status">
+              {voiceNote}
+            </p>
+          ) : null}
+          {langNote ? (
+            <p className="mb-2 text-xs leading-5 text-[#3d5a50]" role="status">
+              {langNote}
+            </p>
+          ) : null}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               sendMessage(input);
             }}
-            className="flex items-end gap-2"
+            className={`composer-shell desk-composer ${isStreaming ? "is-writing" : ""} rounded-2xl border border-[#dccfb2] bg-[#fffdf7] p-1.5 shadow-[0_4px_16px_-8px_rgba(19,44,38,0.2)] transition focus-within:border-[#0e4a3c] focus-within:shadow-[0_6px_24px_-10px_rgba(14,74,60,0.4)] sm:p-2`}
           >
+            {isStreaming ? <span aria-hidden className="composer-ink" /> : null}
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               className="hidden"
               onChange={handleReceiptUpload}
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              title="Upload a photo of the paper"
-              className="rounded-xl p-2.5 text-[#0F3D3E] hover:bg-[#F3ECE0] cursor-pointer"
-            >
-              <Camera className="w-5 h-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleVoiceInput}
-              title="Speak in English, Sinhala, or Tamil"
-              className={`rounded-xl p-2.5 cursor-pointer transition ${
-                isListening
-                  ? "bg-red-100 text-red-700 animate-pulse"
-                  : "text-[#0F3D3E] hover:bg-[#F3ECE0]"
-              }`}
-            >
-              {isListening ? (
-                <MicOff className="w-5 h-5" />
+            <div className="desk-composer-input-row">
+              <input
+                ref={composerRef}
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={t.desk.message}
+                aria-label={t.desk.message}
+                className="min-h-11 min-w-0 flex-1 rounded-xl bg-transparent px-2 py-2.5 text-base text-[#132c26] placeholder:text-[#6b857a] focus:outline-none"
+              />
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={stopGenerating}
+                  className="touch-target touch-target-square inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#9a3412] px-2.5 text-xs font-bold text-white transition hover:bg-[#7c2d12 min-[480px]:px-3"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  <span className="hidden min-[480px]:inline">Stop</span>
+                </button>
               ) : (
-                <Mic className="w-5 h-5" />
+                <button
+                  type="submit"
+                  disabled={!input.trim()}
+                  className="touch-target touch-target-square inline-flex shrink-0 rounded-xl bg-[#0e4a3c] text-white shadow-[0_4px_12px_-4px_rgba(10,53,44,0.5)] transition hover:bg-[#0a352c] hover:shadow-[0_6px_16px_-4px_rgba(10,53,44,0.6)] disabled:opacity-35 disabled:shadow-none"
+                  aria-label={t.desk.send}
+                >
+                  <Send className="h-4 w-4" />
+                </button>
               )}
-            </button>
-
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={t.desk.message}
-              className="min-h-11 flex-1 rounded-3xl bg-white px-4 py-2.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:outline-none"
-            />
-
-            {isStreaming ? (
+            </div>
+            <div className="desk-composer-tools justify-center min-[480px]:justify-start">
               <button
                 type="button"
-                onClick={stopGenerating}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#C2410C] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#9A3412] cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label={t.desk.photo}
+                title={t.desk.photoNote}
+                className="touch-target touch-target-square shrink-0 rounded-xl text-[#0e4a3c] transition hover:bg-[#f1ecdf]"
               >
-                <Square className="w-3.5 h-3.5 fill-current" />
-                Stop
+                <Camera className="h-5 w-5" />
               </button>
-            ) : (
+
               <button
-                type="submit"
-                disabled={!input.trim()}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#0F3D3E] text-white hover:bg-[#0B2D2E] disabled:opacity-40 cursor-pointer"
-                aria-label="Send"
+                type="button"
+                onClick={toggleVoiceInput}
+                aria-label={t.desk.speak}
+                className={`touch-target touch-target-square shrink-0 rounded-xl transition ${
+                  isListening
+                    ? "bg-[#9a3412] text-white"
+                    : "text-[#0e4a3c] hover:bg-[#f1ecdf]"
+                }`}
               >
-                <Send className="h-4 w-4" />
+                {isListening ? (
+                  <MicOff className="h-5 w-5" />
+                ) : (
+                  <Mic className="h-5 w-5" />
+                )}
               </button>
-            )}
+            </div>
           </form>
+          <p className="mt-2 hidden text-center text-[11px] leading-4 text-[#6b857a] sm:block">{t.desk.photoNote}</p>
         </div>
       </footer>
     </div>
