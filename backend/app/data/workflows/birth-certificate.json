@@ -29,17 +29,39 @@
           "location": "Online — online.ebmd.rgd.gov.lk",
           "maps_query": "Registrar General Department Battaramulla Sri Lanka",
           "estimated_time": "10 mins online · 5–10 working days postal delivery",
-          "fee_lkr": "~LKR 200 – 500 + postal fee",
+          "fee_lkr": "Official pages disagree. Use the source links. There is no single fee.",
+          "fee_status": "conflict",
+          "fee_source_claims": [
+            {
+              "source_label": "Registrar General's Department (Sinhala service page)",
+              "url": "https://rgd.gov.lk/web/index.php/si/services/civil-registration/birth/obtain-certified-copies-translations",
+              "statement": "Rs 120 per copy when registration number and date are known; Rs 250 when they are not; further copies Rs 120"
+            },
+            {
+              "source_label": "Dompe Divisional Secretariat (example DS counter page)",
+              "url": "https://dompe.ds.gov.lk",
+              "statement": "Rs 100 when number and date are known; Rs 200 if a search of not more than two years is required"
+            },
+            {
+              "source_label": "Government Information Centre (GIC) — stale-risk",
+              "url": "https://www.gic.gov.lk",
+              "statement": "older articles list stamp-style amounts such as Rs 5, Rs 10, and Rs 25 — do not use these for payment"
+            }
+          ],
           "required_documents": [
             "Registration District & Divisional Secretariat Division",
             "Certificate Entry Number & Date of Birth",
             "NIC & delivery address"
           ],
-          "instructions": "Submit details on online.ebmd.rgd.gov.lk. If the record is pre-digitization, visit the Divisional Secretariat where it was originally registered.",
+          "instructions": "Counter copy fees on the Registrar General page and on a Divisional Secretariat page do not match. The online payment-link amount was not captured. Open the links on the warning card and pay only the amount on the receipt for the channel you use.",
           "appointment_required": false,
           "appointment_url": "https://online.ebmd.rgd.gov.lk",
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
-          "trap_ids": []
+          "trap_ids": [],
+          "fee_suggestions": [
+            "The online eBMD card amount was not on the page checked. Do not treat a counter figure as that card charge.",
+            "Do not pay from the older GIC stamp list."
+          ]
         }
       ],
       "contacts": [
@@ -79,5 +101,9 @@
   "source_urls": [
     "https://online.ebmd.rgd.gov.lk",
     "https://www.rgd.gov.lk"
+  ],
+  "not_this_if": [
+    "attestation",
+    "foreign ministry"
   ]
 }
