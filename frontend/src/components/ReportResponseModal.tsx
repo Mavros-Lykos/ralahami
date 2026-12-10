@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { LanguageCode } from "@/lib/genui-schemas";
 import { submitChangeReport } from "@/lib/api";
-import { AlertOctagon, CheckCircle2, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { AlertTriangle, CheckCircle2, X } from "lucide-react";
 
 interface ReportResponseModalProps {
   open: boolean;
@@ -21,7 +23,10 @@ export function ReportResponseModal({
   topicTitle,
   language,
 }: ReportResponseModalProps) {
-  const [reportType, setReportType] = useState("suspicious_info");
+  const { t } = useI18n();
+  const f = t.desk.feedback;
+
+  const [reportType, setReportType] = useState("inconsistency");
   const [details, setDetails] = useState("");
   const [suggestedChange, setSuggestedChange] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -46,6 +51,14 @@ export function ReportResponseModal({
     }
   };
 
+  const resetAndClose = () => {
+    setDone(false);
+    setDetails("");
+    setSuggestedChange("");
+    setReportType("inconsistency");
+    onClose();
+  };
+
   return (
     <AnimatePresence>
       {open && (
@@ -53,97 +66,101 @@ export function ReportResponseModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 backdrop-blur-xs sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-modal-title"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="w-full max-w-md rounded-3xl border border-[#E5DEC9] bg-[#FBF7F0] p-6 shadow-2xl"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#E5DEC9] bg-[#FBF7F0] p-5 shadow-2xl sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2 text-[#C2410C]">
-                <AlertOctagon className="w-5 h-5" />
-                <h3 className="text-lg font-bold text-[#1C1917]">
-                  Report Suspicious / Needs Change
+              <div className="flex items-center gap-2 text-[#b4530a]">
+                <AlertTriangle className="h-5 w-5" aria-hidden />
+                <h3 id="report-modal-title" className="text-lg font-bold text-[#132c26]">
+                  {f.reportTitle}
                 </h3>
               </div>
               <button
-                onClick={onClose}
-                className="rounded-full p-1 text-[#78716C] hover:bg-[#EFE7D6] cursor-pointer"
+                type="button"
+                onClick={resetAndClose}
+                className="rounded-full p-1 text-[#6b857a] hover:bg-[#EFE7D6]"
+                aria-label={f.reportCancel}
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             {done ? (
               <div className="mt-5 rounded-2xl border border-[#15803D]/30 bg-[#F0FDF4] p-4 text-center">
-                <CheckCircle2 className="mx-auto w-8 h-8 text-[#15803D]" />
-                <p className="mt-2 font-bold text-[#14532D]">
-                  Report Logged in Community Feedback!
-                </p>
-                <p className="mt-1 text-xs text-[#166534]">
-                  Personal PII is automatically masked. Others can see this warning on the Feedback tab while moderators update it.
-                </p>
-                <button
-                  onClick={() => {
-                    setDone(false);
-                    setDetails("");
-                    setSuggestedChange("");
-                    onClose();
-                  }}
-                  className="mt-4 rounded-xl bg-[#0F3D3E] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
-                >
-                  Done
-                </button>
+                <CheckCircle2 className="mx-auto h-8 w-8 text-[#15803D]" />
+                <p className="mt-2 font-bold text-[#14532D]">{f.reportDone}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#166534]">{f.reportDoneHint}</p>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                  <Link
+                    href="/feedback?tab=reports"
+                    className="rounded-xl bg-[#0e4a3c] px-4 py-2.5 text-xs font-semibold text-white"
+                    onClick={resetAndClose}
+                  >
+                    {f.reportViewAll}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={resetAndClose}
+                    className="rounded-xl border border-[#dccfb2] px-4 py-2.5 text-xs font-semibold text-[#132c26]"
+                  >
+                    {f.reportCancel}
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-                <p className="text-xs text-[#57534E]">
-                  Did something look suspicious, inconsistent with the real office, or outdated? Write what needs to be changed below.
-                </p>
+                <p className="text-xs leading-relaxed text-[#3d5a50]">{f.reportIntro}</p>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#44403C]">
-                    Type of issue
+                  <label className="block text-xs font-semibold text-[#44403C]" htmlFor="report-type">
+                    {f.reportType}
                   </label>
                   <select
+                    id="report-type"
                     value={reportType}
                     onChange={(e) => setReportType(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2.5 text-sm"
                   >
-                    <option value="suspicious_info">Suspicious / Unverified Claim</option>
-                    <option value="inconsistency">Inconsistent with Government Office / Receipt</option>
-                    <option value="outdated_rule">Fee, Floor, or Rule Changed Recently</option>
-                    <option value="needs_change">Something Else Needs to Be Changed</option>
+                    <option value="inconsistency">{f.reportTypeInconsistency}</option>
+                    <option value="outdated_rule">{f.reportTypeOutdated}</option>
+                    <option value="suspicious_info">{f.reportTypeSuspicious}</option>
+                    <option value="needs_change">{f.reportTypeOther}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#44403C]">
-                    What looks wrong or suspicious?
+                  <label className="block text-xs font-semibold text-[#44403C]" htmlFor="report-details">
+                    {f.reportDetails}
                   </label>
                   <textarea
+                    id="report-details"
                     required
                     minLength={5}
                     rows={3}
                     value={details}
                     onChange={(e) => setDetails(e.target.value)}
-                    placeholder="Explain what didn't match at the office or portal..."
                     className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#44403C]">
-                    What should it say instead? (Optional)
+                  <label className="block text-xs font-semibold text-[#44403C]" htmlFor="report-suggest">
+                    {f.reportSuggest}
                   </label>
                   <textarea
+                    id="report-suggest"
                     rows={2}
                     value={suggestedChange}
                     onChange={(e) => setSuggestedChange(e.target.value)}
-                    placeholder="e.g. One-day fee is now LKR 20,000, counter moved to 2nd floor..."
                     className="mt-1 w-full rounded-xl border border-[#D6CFC0] bg-white px-3 py-2 text-sm"
                   />
                 </div>
@@ -151,17 +168,17 @@ export function ReportResponseModal({
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={onClose}
-                    className="rounded-xl px-4 py-2 text-xs font-semibold text-[#57534E] hover:bg-[#EFE7D6] cursor-pointer"
+                    onClick={resetAndClose}
+                    className="rounded-xl px-4 py-2 text-xs font-semibold text-[#3d5a50] hover:bg-[#EFE7D6]"
                   >
-                    Cancel
+                    {f.reportCancel}
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-xl bg-[#C2410C] px-4 py-2 text-xs font-bold text-white hover:bg-[#9A3412] disabled:opacity-50 cursor-pointer"
+                    className="rounded-xl bg-[#b4530a] px-4 py-2 text-xs font-bold text-white hover:bg-[#7c2d12] disabled:opacity-50"
                   >
-                    {submitting ? "Submitting..." : "Submit Report"}
+                    {submitting ? f.reportSending : f.reportSubmit}
                   </button>
                 </div>
               </form>
