@@ -5,6 +5,9 @@ backend/**/__pycache__/
 backend/.pytest_cache/
 backend/.env
 backend/data_store/
+backend/app/data/miss_log.jsonl
+backend/app/data/workflows/drafts/
+backend/probe-report.json
 *firebase-adminsdk*.json
 serviceAccount*.json
 
