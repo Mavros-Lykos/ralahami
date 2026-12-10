@@ -69,6 +69,8 @@ export interface AdminReport {
   status: string;
   upvotes: number;
   created_at?: string;
+  status_updated_at?: string | null;
+  resolution_note?: string | null;
 }
 
 export interface AdminFileCard {
@@ -110,6 +112,19 @@ export interface AdminModels {
   cache_scope?: string;
 }
 
+export interface AdminCatalogMisses {
+  total_logged: number;
+  window_days?: number | null;
+  by_reason: Record<string, number>;
+  top_queries: {
+    query: string;
+    count: number;
+    last_seen?: string | null;
+    reasons?: Record<string, number>;
+  }[];
+  recent: { at?: string; query: string; reason: string }[];
+}
+
 export interface AdminOverview {
   desk: { env: string; gemini_configured: boolean };
   flags: { total: number; open: number; items: AdminFlag[] };
@@ -117,6 +132,7 @@ export interface AdminOverview {
   files: { total: number; items: AdminFileCard[] };
   health: AdminHealthItem[];
   models: AdminModels;
+  catalog_misses?: AdminCatalogMisses;
 }
 
 export interface AdminWorkflow {
@@ -247,10 +263,18 @@ export function fetchWorkflow(serviceId: string) {
 }
 
 export function patchWorkflowSummary(serviceId: string, summary: string) {
-  return adminRequest<AdminWorkflow>(`/api/admin/workflows/${serviceId}`, {
+  return adminRequest<{
+    status: string;
+    workflow: AdminWorkflow;
+    closed_reports?: number;
+  }>(`/api/admin/workflows/${serviceId}`, {
     method: "PATCH",
     body: JSON.stringify({ summary }),
   });
+}
+
+export function fetchCatalogMisses(days = 7) {
+  return adminRequest<AdminCatalogMisses>(`/api/admin/catalog-misses?days=${days}`);
 }
 
 export function runWorkflowAudit(serviceId: string) {
