@@ -4,6 +4,66 @@ from app.schemas.civic import LanguageCode
 
 # English source -> (Sinhala, Tamil). Proper names stay in Latin.
 PHRASES: dict[str, tuple[str, str]] = {
+    "Is this your first Sri Lankan passport, or have you held one before?": (
+        "මේ ඔබේ පළමු ශ්‍රී ලංකා ගමන් බලපත්‍රයද, නැත්නම් කලින් එකක් තිබුණාද?",
+        "இது உங்கள் முதல் இலங்கை கடவுச்சீட்டா, அல்லது முன்பு ஒன்று இருந்ததா?",
+    ),
+    "Pick the route that matches your papers. The file has more than one.": (
+        "ඔබේ ලියකියවිලි වලට ගැලපෙන මාර්ගය තෝරන්න. මේ ගොනුවේ මාර්ග එකකට වඩා තියෙනවා.",
+        "உங்கள் ஆவணங்களுக்குப் பொருந்தும் வழியைத் தேர்ந்தெடுங்கள். இந்தக் கோப்பில் ஒன்றுக்கு மேற்பட்ட வழிகள் உள்ளன.",
+    ),
+    "Renewal — you already held a Sri Lankan passport": (
+        "අලුත් කිරීම — ඔබට කලින් ශ්‍රී ලංකා ගමන් බලපත්‍රයක් තිබුණා",
+        "புதுப்பித்தல் — உங்களிடம் முன்பு இலங்கை கடவுச்சீட்டு இருந்தது",
+    ),
+    "From 29 October 2026 the department said the online system is only for someone who previously held a passport. The fee is not in this file.": (
+        "2026 ඔක්තෝබර් 29 සිට මාර්ගගත ක්‍රමය කලින් ගමන් බලපත්‍රයක් තිබූ අයට පමණි. ගාස්තුව මේ ගොනුවේ නැහැ.",
+        "2026 அக்டோபர் 29 முதல் இணைய முறை முன்பு கடவுச்சீட்டு வைத்திருந்தவர்களுக்கு மட்டும். கட்டணம் இந்தக் கோப்பில் இல்லை.",
+    ),
+    "First passport — you have never held a Sri Lankan passport": (
+        "පළමු ගමන් බලපත්‍රය — ඔබ කවදාවත් ශ්‍රී ලංකා ගමන් බලපත්‍රයක් තබා නැහැ",
+        "முதல் கடவுச்சீட்டு — நீங்கள் இதற்கு முன் இலங்கை கடவுச்சீட்டு வைத்திருக்கவில்லை",
+    ),
+    "A first passport is accepted in person. Do not use the online renewal form. The fee is not in this file.": (
+        "පළමු ගමන් බලපත්‍රය පුද්ගලිකව භාර දෙන්න. මාර්ගගත අලුත් කිරීමේ පෝරමය පාවිච්චි කරන්න එපා. ගාස්තුව මේ ගොනුවේ නැහැ.",
+        "முதல் கடவுச்சீட்டு நேரில் ஏற்கப்படும். இணையப் புதுப்பித்தல் படிவத்தைப் பயன்படுத்த வேண்டாம். கட்டணம் இந்தக் கோப்பில் இல்லை.",
+    ),
+    "Is this a sole-trader business name (Divisional Secretariat), or a company (Registrar of Companies)?": (
+        "මේ තනි පුද්ගල ව්‍යාපාර නාමයක්ද (ප්‍රාදේශීය ලේකම්), නැත්නම් සමාගමක්ද (සමාගම් රෙජිස්ට්‍රාර්)?",
+        "இது தனிநபர் வணிகப் பெயரா (பிரதேச செயலகம்), அல்லது நிறுவனமா (நிறுவனப் பதிவாளர்)?",
+    ),
+    "Sole-trader business name — Divisional Secretariat": (
+        "තනි පුද්ගල ව්‍යාපාර නාමය — ප්‍රාදේශීය ලේකම් කාර්යාලය",
+        "தனிநபர் வணிகப் பெயர் — பிரதேச செயலகம்",
+    ),
+    "Not a company. Not a municipal trade licence. Register the trading name at the DS for that area.": (
+        "සමාගමක් නොවේ. නාගරික වෙළඳ බලපත්‍රයක් නොවේ. ඒ ප්‍රදේශයේ ප්‍රාදේශීය ලේකම් කාර්යාලයේ ව්‍යාපාර නාමය ලියාපදිංචි කරන්න.",
+        "நிறுவனம் அல்ல. நகராட்சி வணிக உரிமம் அல்ல. அந்தப் பகுதிக்கான பிரதேச செயலகத்தில் வணிகப் பெயரைப் பதிவு செய்யுங்கள்.",
+    ),
+    "Company — Registrar of Companies": (
+        "සමාගම — සමාගම් රෙජිස්ට්‍රාර්",
+        "நிறுவனம் — நிறுவனப் பதிவாளர்",
+    ),
+    "Private limited or other company types. Not a sole-trader business name at the DS.": (
+        "පුද්ගලික සමාගමක් හෝ වෙනත් සමාගම් වර්ග. ප්‍රාදේශීය ලේකම් කාර්යාලයේ තනි පුද්ගල ව්‍යාපාර නාමය නොවේ.",
+        "தனியார் நிறுவனம் அல்லது பிற நிறுவன வகைகள். பிரதேச செயலகத்தில் பதிவு செய்யும் தனிநபர் வணிகப் பெயர் அல்ல.",
+    ),
+    "Was your A/L or O/L exam held in 2001 or later, and do you need a digital or physical attested certificate?": (
+        "ඔබේ උසස් පෙළ හෝ සාමාන්‍ය පෙළ විභාගය 2001 දී හෝ ඊට පසුවද, සහ ඔබට ඩිජිටල් හෝ කඩදාසි සහතිකයක් අවශ්‍යද?",
+        "உங்கள் உயர்தர அல்லது சாதாரண தரத் தேர்வு 2001 இல் அல்லது அதற்குப் பிறகா, மேலும் உங்களுக்கு இலக்க அல்லது காகிதச் சான்றிதழ் தேவையா?",
+    ),
+    "For exams held in 2001 or later, you do NOT need to visit the Department of Examinations or stand in queues at Suhurupaya if your university/recipient accepts MFA digital attestation.": (
+        "2001 දී හෝ ඊට පසු විභාග සඳහා, ලබන්නා ඩිජිටල් සහතිකය පිළිගන්නේ නම් විභාග දෙපාර්තමේන්තුවට හෝ සුහුරුපායට යන්න ඕනෑ නැහැ.",
+        "2001 இல் அல்லது அதற்குப் பிறகு நடந்த தேர்வுகளுக்கு, பெறுநர் இலக்கச் சான்றிதழை ஏற்றால் தேர்வுத் திணைக்களத்துக்கோ சுஹுருபாயவுக்கோ செல்ல வேண்டியதில்லை.",
+    ),
+    "Required when you need physical stamps on paper, sat exams before 2001, or already paid at the Department of Examinations and hold a receipt.": (
+        "කඩදාසියේ මුද්‍රාවක් අවශ්‍ය නම්, 2001 ට පෙර විභාගය නම්, හෝ විභාග දෙපාර්තමේන්තුවේ ගෙවා රිසිට්පතක් තිබේ නම් මේ මාර්ගය.",
+        "காகிதத்தில் முத்திரை தேவைப்பட்டால், 2001 க்கு முன் தேர்வு எழுதியிருந்தால், அல்லது தேர்வுத் திணைக்களத்தில் செலுத்தி ரசீது இருந்தால் இந்த வழி.",
+    ),
+    "Which route in this file fits?": (
+        "මේ ගොනුවේ කුමන මාර්ගය ගැලපේද?",
+        "இந்தக் கோப்பில் எந்த வழி பொருந்தும்?",
+    ),
     "A/L & O/L Certificate Attestation (Exam Dept + Foreign Ministry)": (
         "උසස් පෙළ / සාමාන්‍ය පෙළ සහතිකය විදේශ අමාත්‍යාංශයෙන් සහතික කිරීම",
         "உயர்தர / சாதாரண தர சான்றிதழ் வெளிவிவகார அமைச்சு அத்தாட்சி",
