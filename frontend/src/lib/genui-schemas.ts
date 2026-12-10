@@ -19,6 +19,7 @@ export const HealthStatusSchema = z.enum([
   "broken",
   "carrier_locked",
   "unverified",
+  "rejected",
 ]);
 
 export const OfficialContactSchema = z.object({
