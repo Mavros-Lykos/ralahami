@@ -2,4 +2,7 @@
 pythonpath = ["."]
 testpaths = ["tests"]
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "ship_gate: fee-conflict and no-1919 hard gates that must stay green on every pull request",
+]
 
