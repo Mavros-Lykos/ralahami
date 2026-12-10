@@ -1,0 +1,63 @@
+{
+  "service_id": "revenue-licence",
+  "title": "Vehicle revenue licence",
+  "title_si": "වාහන ආදායම් බලපත්‍රය",
+  "title_ta": "வாகன வருவாய் உரிமம்",
+  "category": "Transport",
+  "summary": "A revenue licence is issued through the provincial revenue service, not by the driving-licence counter at the Department of Motor Traffic. The fee is not in this file.",
+  "keywords": [
+    "revenue licence",
+    "revenue license",
+    "erl",
+    "e-revenue"
+  ],
+  "not_this_if": [
+    "driving licence",
+    "driving license",
+    "ntmi"
+  ],
+  "triage_question": null,
+  "branches": [
+    {
+      "branch_id": "revenue-not-driving",
+      "label": "This is the vehicle revenue licence, not a driving licence",
+      "description": "The Department of Motor Traffic issues the licence to drive. The provincial revenue service issues the licence for the vehicle.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Open the provincial revenue-licence service",
+          "department": "Provincial revenue-licence service",
+          "location": "The eRL site for listed vehicle classes, or the office named on that site for a class it does not list",
+          "maps_query": "Sri Lanka vehicle revenue licence",
+          "estimated_time": "See the official page",
+          "fee_lkr": "Verify on the official page",
+          "fee_status": "gap",
+          "required_documents": [
+            "The document list on the revenue-licence page for your vehicle class"
+          ],
+          "instructions": "Do not start at the Department of Motor Traffic driving-licence counter for a revenue licence. The eRL page warns that the first licence after a transfer out of the Western Province should not be applied online. The fee is not in this file.",
+          "appointment_required": false,
+          "appointment_url": "https://web.erl2.gov.lk",
+          "working_hours": "See the official page",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "eRL",
+          "url": "https://web.erl2.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": []
+    }
+  ],
+  "last_verified": "2026-12-09",
+  "source_urls": [
+    "https://web.erl2.gov.lk"
+  ]
+}
