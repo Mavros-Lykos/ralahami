@@ -19,6 +19,20 @@ from app.services.guardrails import redact_personal_pii
 _DATA_PATH = Path(__file__).resolve().parent.parent / "data"
 _DEFAULT_SEED_FILE = _DATA_PATH / "seed_flags.json"
 _DEFAULT_VALIDATED_SEED_FILE = _DATA_PATH / "seed_validated_responses.json"
+_SEED_FLAG_IDS = {
+    "flag-al-mobitel-01",
+    "flag-mfa-qr-02",
+    "flag-1919-hotline-03",
+    "flag-mfa-port90-04",
+}
+_SEED_GUIDE_IDS = {
+    "val-al-attestation-01",
+    "val-driving-ntmi-02",
+}
+
+
+def _is_seed_flag(flag_id: str) -> bool:
+    return flag_id in _SEED_FLAG_IDS or flag_id.startswith("flag-seed")
 
 
 class LocalJsonTransparencyRepository:
@@ -41,16 +55,11 @@ class LocalJsonTransparencyRepository:
         self._ensure_seeded()
 
     def _ensure_seeded(self) -> None:
+        # New stores start empty. Demo seed rows look like citizen traffic and stay hidden if already present.
         if not self._flags_file.exists():
-            seed_data = self._read_json(self._seed_file, []) if self._seed_file.exists() else []
-            self._write_json(self._flags_file, seed_data)
+            self._write_json(self._flags_file, [])
         if not self._validated_file.exists():
-            val_seed = (
-                self._read_json(self._validated_seed_file, [])
-                if self._validated_seed_file.exists()
-                else []
-            )
-            self._write_json(self._validated_file, val_seed)
+            self._write_json(self._validated_file, [])
         if not self._reports_file.exists():
             self._write_json(self._reports_file, [])
 
@@ -70,11 +79,38 @@ class LocalJsonTransparencyRepository:
         temporary.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
         temporary.replace(path)
 
-    def list_flags(self, service_id: str | None = None) -> list[CitizenFlagRecord]:
+    def _all_flags(self) -> list[CitizenFlagRecord]:
+        raw = self._read_json(self._flags_file, [])
+        return [CitizenFlagRecord(**item) for item in raw]
+
+    def _all_validated(self) -> list[ValidatedResponseRecord]:
+        raw = self._read_json(self._validated_file, [])
+        return [ValidatedResponseRecord(**item) for item in raw]
+
+    def list_flags(
+        self,
+        service_id: str | None = None,
+        query: str | None = None,
+        issue_type: str | None = None,
+    ) -> list[CitizenFlagRecord]:
         raw = self._read_json(self._flags_file, [])
         records = [CitizenFlagRecord(**item) for item in raw]
         if service_id:
             records = [r for r in records if r.service_id == service_id]
+        if issue_type:
+            records = [r for r in records if r.issue_type == issue_type]
+        if query:
+            q = query.lower().strip()
+            records = [
+                r
+                for r in records
+                if q in r.target_value.lower()
+                or q in r.description.lower()
+                or q in r.department.lower()
+                or q in r.service_id.lower()
+                or q in r.issue_type.replace("_", " ").lower()
+            ]
+        records = [r for r in records if not _is_seed_flag(r.flag_id)]
         return sorted(records, key=lambda r: r.upvotes, reverse=True)
 
     def add_flag(self, payload: CitizenFlagCreate) -> CitizenFlagRecord:
@@ -82,7 +118,7 @@ class LocalJsonTransparencyRepository:
         clean_desc, _ = redact_personal_pii(payload.description)
         clean_dept, _ = redact_personal_pii(payload.department)
 
-        flags = self.list_flags()
+        flags = self._all_flags()
         for existing in flags:
             if (
                 existing.service_id == payload.service_id
@@ -111,7 +147,7 @@ class LocalJsonTransparencyRepository:
         return record
 
     def upvote_flag(self, flag_id: str) -> CitizenFlagRecord | None:
-        flags = self.list_flags()
+        flags = self._all_flags()
         for f in flags:
             if f.flag_id == flag_id:
                 f.upvotes += 1
@@ -122,7 +158,7 @@ class LocalJsonTransparencyRepository:
         return None
 
     def update_flag_status(self, flag_id: str, status: str) -> CitizenFlagRecord | None:
-        flags = self.list_flags()
+        flags = self._all_flags()
         for f in flags:
             if f.flag_id == flag_id:
                 f.status = status
@@ -131,7 +167,7 @@ class LocalJsonTransparencyRepository:
         return None
 
     def delete_flag(self, flag_id: str) -> bool:
-        flags = self.list_flags()
+        flags = self._all_flags()
         remaining = [f for f in flags if f.flag_id != flag_id]
         if len(remaining) == len(flags):
             return False
@@ -162,6 +198,7 @@ class LocalJsonTransparencyRepository:
                 or q in r.response_summary.lower()
                 or q in r.service_id.lower()
             ]
+        records = [r for r in records if r.guidance_id not in _SEED_GUIDE_IDS]
         return sorted(
             records,
             key=lambda r: (r.last_validated_at, r.helpful_count),
@@ -176,7 +213,7 @@ class LocalJsonTransparencyRepository:
         clean_tip = redact_personal_pii(payload.citizen_tip)[0] if payload.citizen_tip else None
         now_iso = datetime.now(timezone.utc).isoformat()
 
-        records = self.list_validated_responses()
+        records = self._all_validated()
         for existing in records:
             if (
                 existing.service_id == payload.service_id
@@ -208,7 +245,7 @@ class LocalJsonTransparencyRepository:
         return new_rec
 
     def confirm_validated_response(self, guidance_id: str) -> ValidatedResponseRecord | None:
-        records = self.list_validated_responses()
+        records = self._all_validated()
         now_iso = datetime.now(timezone.utc).isoformat()
         for r in records:
             if r.guidance_id == guidance_id:
@@ -220,11 +257,33 @@ class LocalJsonTransparencyRepository:
 
     # ---- Suspicious / Inconsistent / Needs-Change Feedback Reports ----
 
-    def list_change_reports(self, service_id: str | None = None) -> list[ChangeReportRecord]:
+    def list_change_reports(
+        self,
+        service_id: str | None = None,
+        query: str | None = None,
+        report_type: str | None = None,
+    ) -> list[ChangeReportRecord]:
         raw = self._read_json(self._reports_file, [])
-        records = [ChangeReportRecord(**item) for item in raw]
+        records = []
+        for item in raw:
+            if item.get("status") == "updated":
+                item = {**item, "status": "fixed"}
+            records.append(ChangeReportRecord(**item))
         if service_id:
             records = [r for r in records if r.service_id == service_id]
+        if report_type:
+            records = [r for r in records if r.report_type == report_type]
+        if query:
+            q = query.lower().strip()
+            records = [
+                r
+                for r in records
+                if q in r.topic_title.lower()
+                or q in r.details.lower()
+                or q in r.service_id.lower()
+                or q in (r.suggested_change or "").lower()
+                or q in r.report_type.replace("_", " ").lower()
+            ]
         return sorted(records, key=lambda r: (r.upvotes, r.created_at), reverse=True)
 
     def add_change_report(self, payload: ChangeReportCreate) -> ChangeReportRecord:
@@ -249,6 +308,7 @@ class LocalJsonTransparencyRepository:
             upvotes=1,
             status="open",
             created_at=datetime.now(timezone.utc).isoformat(),
+            status_updated_at=datetime.now(timezone.utc).isoformat(),
         )
         reports.insert(0, record)
         self._write_json(self._reports_file, [r.model_dump() for r in reports])
@@ -277,10 +337,33 @@ class LocalJsonTransparencyRepository:
         self, report_id: str, status: str
     ) -> ChangeReportRecord | None:
         reports = self.list_change_reports()
+        now_iso = datetime.now(timezone.utc).isoformat()
+        normalized = "fixed" if status == "updated" else status
         for r in reports:
             if r.report_id == report_id:
-                r.status = status
+                r.status = normalized
+                r.status_updated_at = now_iso
+                if normalized == "fixed" and not r.resolution_note:
+                    r.resolution_note = "A moderator marked this note fixed."
                 self._write_json(self._reports_file, [item.model_dump() for item in reports])
                 return r
         return None
+
+    def close_reports_for_service(self, service_id: str, note: str) -> int:
+        """Close the citizen loop after a checked file for this service is updated."""
+        reports = self.list_change_reports()
+        now_iso = datetime.now(timezone.utc).isoformat()
+        closed = 0
+        for r in reports:
+            if r.service_id != service_id:
+                continue
+            if r.status not in {"open", "under_review"}:
+                continue
+            r.status = "fixed"
+            r.status_updated_at = now_iso
+            r.resolution_note = note
+            closed += 1
+        if closed:
+            self._write_json(self._reports_file, [item.model_dump() for item in reports])
+        return closed
 
