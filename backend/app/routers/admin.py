@@ -6,9 +6,15 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.config import settings
-from app.data.processes import PROCESS_CATALOG, save_process_workflow
+from app.data.processes import (
+    PROCESS_CATALOG,
+    confirm_process_draft,
+    load_process_draft,
+    save_process_draft,
+)
 from app.schemas.civic import GovServiceProcess
 from app.services.link_prober import run_gov_health_probe
+from app.services.miss_log import summarize_catalog_misses
 from app.services.model_orchestrator import model_orchestrator
 from app.services.operators import (
     CreateOperatorBody,
@@ -73,11 +79,18 @@ class FlagStatusUpdate(BaseModel):
 
 
 class ReportStatusUpdate(BaseModel):
-    status: str = Field(pattern="^(open|under_review|updated|dismissed)$")
+    status: str = Field(pattern="^(open|under_review|updated|fixed|dismissed)$")
 
 
 class WorkflowSummaryPatch(BaseModel):
     summary: str = Field(min_length=10, max_length=4000)
+
+
+def _close_notes_for_file(service_id: str) -> int:
+    return store.close_reports_for_service(
+        service_id,
+        "The checked office file was updated. This note was marked fixed.",
+    )
 
 
 def _workflow_card(proc: GovServiceProcess) -> dict:
@@ -182,7 +195,14 @@ async def get_overview() -> dict:
         },
         "health": store.load_health_snapshot(),
         "models": model_orchestrator.get_status_snapshot(),
+        "catalog_misses": summarize_catalog_misses(limit=8, since_days=7),
     }
+
+
+@router.get("/catalog-misses")
+async def get_catalog_misses(days: int = 7) -> dict:
+    window = min(max(days, 1), 31)
+    return summarize_catalog_misses(limit=25, since_days=window)
 
 
 @router.patch("/reports/{report_id}")
@@ -243,10 +263,15 @@ async def patch_workflow_summary(service_id: str, payload: WorkflowSummaryPatch)
         }
     )
     try:
-        saved = save_process_workflow(updated)
+        saved = save_process_draft(updated)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return saved.model_dump(mode="json")
+    closed = _close_notes_for_file(service_id)
+    return {
+        "status": "draft",
+        "workflow": saved.model_dump(mode="json"),
+        "closed_reports": closed,
+    }
 
 
 @router.put("/workflows/{service_id}")
@@ -254,10 +279,37 @@ async def update_workflow(service_id: str, payload: GovServiceProcess) -> dict:
     if payload.service_id != service_id:
         raise HTTPException(status_code=400, detail="service_id mismatch")
     try:
-        saved = save_process_workflow(payload)
+        saved = save_process_draft(payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return saved.model_dump(mode="json")
+    closed = _close_notes_for_file(service_id)
+    return {
+        "status": "draft",
+        "workflow": saved.model_dump(mode="json"),
+        "closed_reports": closed,
+    }
+
+
+@router.get("/workflows/{service_id}/draft")
+async def get_workflow_draft(service_id: str) -> dict:
+    draft = load_process_draft(service_id)
+    if draft is None:
+        raise HTTPException(status_code=404, detail="No draft")
+    return {"status": "draft", "workflow": draft.model_dump(mode="json")}
+
+
+@router.post("/workflows/{service_id}/confirm")
+async def confirm_workflow(service_id: str, _: OperatorRecord = Depends(require_owner)) -> dict:
+    try:
+        saved = confirm_process_draft(service_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    closed = _close_notes_for_file(service_id)
+    return {
+        "status": "live",
+        "workflow": saved.model_dump(mode="json"),
+        "closed_reports": closed,
+    }
 
 
 @router.post("/workflows/{service_id}/audit")
