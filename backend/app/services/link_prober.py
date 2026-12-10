@@ -1,11 +1,35 @@
 """Async .gov.lk link health prober for the Civic Transparency Engine."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import asyncio
 
 from app.data.processes import PROCESS_CATALOG
 from app.services.official_http import fetch_official
 from app.services.session_store import store
+
+HEALTH_MAX_AGE = timedelta(hours=6)
+
+
+def health_snapshot_is_stale(snapshot: list[dict]) -> bool:
+    """A snapshot is stale when it is missing, undated, or older than six hours."""
+    if not snapshot:
+        return True
+    newest: datetime | None = None
+    for item in snapshot:
+        raw = item.get("checked_at")
+        if not raw:
+            return True
+        try:
+            parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        except ValueError:
+            return True
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        if newest is None or parsed > newest:
+            newest = parsed
+    if newest is None:
+        return True
+    return datetime.now(timezone.utc) - newest > HEALTH_MAX_AGE
 
 
 async def probe_single_url(label: str, url: str, service_id: str) -> dict:
