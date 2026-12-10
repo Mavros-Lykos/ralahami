@@ -30,8 +30,8 @@ export function InstallButton() {
 
   if (!promptEvent) {
     return (
-      <p className="max-w-sm text-sm leading-relaxed text-[#57534E]">
-        On a phone, open the browser menu and choose Add to Home Screen. The installed app opens the desk, and your saved passes stay on the device.
+      <p className="max-w-sm text-sm leading-relaxed text-[#3d5a50]">
+        On a phone, open the browser menu and choose Add to Home Screen. The installed app opens the desk. Saved passes stay on this device and can be opened when you are offline.
       </p>
     );
   }
@@ -40,7 +40,7 @@ export function InstallButton() {
     <button
       type="button"
       onClick={() => promptEvent.prompt()}
-      className="rounded-xl bg-[#0F3D3E] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0B2D2E]"
+      className="rounded-xl bg-[#0e4a3c] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0a352c]"
     >
       Install Ralahami
     </button>
