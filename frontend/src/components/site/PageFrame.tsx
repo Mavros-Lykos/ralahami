@@ -10,9 +10,12 @@ export function PageFrame({
   narrow?: boolean;
 }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh min-w-0 flex-col overflow-x-hidden">
       <CivicHeader />
-      <main id="main" className={`mx-auto w-full flex-1 px-4 py-10 ${narrow ? "max-w-3xl" : "max-w-5xl"}`}>
+      <main
+        id="main"
+        className={`site-main flex-1 py-5 sm:py-10 page-bottom-safe ${narrow ? "max-w-3xl" : "max-w-5xl"}`}
+      >
         {children}
       </main>
       <SiteFooter />
