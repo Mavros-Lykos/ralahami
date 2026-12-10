@@ -14,12 +14,12 @@ class Settings(BaseSettings):
     app_version: str = "1.0.0"
 
     gemini_api_key: str = ""
-    gemini_lite_model: str = "gemini-2.5-flash-lite"
+    gemini_lite_model: str = "gemini-3.5-flash-lite"
     gemini_fast_model: str = "gemini-3.5-flash-lite"
     gemini_pro_model: str = "gemini-3.8-flash"
-    gemini_lite_backups: str = "gemini-3.1-flash-lite,gemini-3.5-flash-lite"
-    gemini_fast_backups: str = "gemini-2.5-flash-lite,gemini-3.1-flash-lite"
-    gemini_pro_backups: str = "gemini-3.1-flash-lite,gemini-2.5-flash-lite"
+    gemini_lite_backups: str = "gemini-3.1-flash-lite,gemini-3.8-flash"
+    gemini_fast_backups: str = "gemini-3.1-flash-lite,gemini-3.8-flash"
+    gemini_pro_backups: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
     skip_llm_for_catalog_defaults: bool = True
     model_cache_ttl_seconds: int = 21600
     model_cooldown_seconds: int = 60
