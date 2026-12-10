@@ -1,0 +1,69 @@
+{
+  "service_id": "epf-balance",
+  "title": "Employees' Provident Fund balance",
+  "title_si": "සේවක අර්ථසාධක අරමුදල",
+  "title_ta": "ஊழியர் சேமலாப நிதி",
+  "category": "Funds",
+  "summary": "EPF balances are on the Central Bank EPF service after the fund issues a login. This desk cannot see a balance. ETF is a different fund.",
+  "keywords": [
+    "epf",
+    "provident fund",
+    "employees provident",
+    "සේවක අර්ථසාධක",
+    "ஊழியர் சேமலாப",
+    "epf balance",
+    "epf login"
+  ],
+  "not_this_if": [
+    "etf",
+    "trust fund",
+    "employees trust",
+    "etfb",
+    "සේවක භාරාකාර",
+    "ஊழியர் நம்பிக்கை"
+  ],
+  "triage_question": null,
+  "branches": [
+    {
+      "branch_id": "epf-login",
+      "label": "EPF — not the ETF Board",
+      "description": "The Employees' Provident Fund is at the Central Bank. The Employees' Trust Fund Board is a different office.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Sign in only on the EPF service",
+          "department": "Employees' Provident Fund Department, Central Bank of Sri Lanka",
+          "location": "Online — services.epf.lk",
+          "maps_query": "Employees Provident Fund Central Bank Colombo",
+          "estimated_time": "See the official page",
+          "fee_lkr": "Verify on the official page",
+          "fee_status": "gap",
+          "required_documents": [
+            "The login the EPF service issued to you"
+          ],
+          "instructions": "This desk cannot look up a balance and will not ask for a password. Open services.epf.lk yourself. Do not use the ETF Board site for an EPF balance. No fee is stated in this file.",
+          "appointment_required": false,
+          "appointment_url": "https://services.epf.lk",
+          "working_hours": "See the official page",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "EPF member services",
+          "url": "https://services.epf.lk",
+          "phone": "0112206690",
+          "carrier_note": "Published EPF contact. This desk did not call it.",
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": []
+    }
+  ],
+  "last_verified": "2026-12-09",
+  "source_urls": [
+    "https://services.epf.lk"
+  ]
+}
