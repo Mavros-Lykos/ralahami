@@ -45,7 +45,7 @@ export function ValidatedBannerCard({ data }: { data: ValidatedBannerData }) {
   return (
     <GenShell toneName="ok">
       <GenMeta>
-        Confirmed by {helpfulCount} people · last check {formattedDate}
+        {t.cards.confirmedBy} {helpfulCount} · {t.cards.lastCheck} {formattedDate}
       </GenMeta>
       <GenTitle>{data.topic_title}</GenTitle>
       <button
@@ -55,7 +55,7 @@ export function ValidatedBannerCard({ data }: { data: ValidatedBannerData }) {
       >
         {confirmed ? t.cards.confirmed : t.cards.stillWorking}
       </button>
-      <SoftDetails summary="Read the note">
+      <SoftDetails summary={t.cards.viewSummary}>
         <GenBody>{data.response_summary}</GenBody>
         {data.citizen_tips.length > 0 ? (
           <ul className={`mt-3 space-y-2 text-base leading-8 ${tone.okInk}`}>
@@ -65,7 +65,7 @@ export function ValidatedBannerCard({ data }: { data: ValidatedBannerData }) {
           </ul>
         ) : null}
         <Link href="/feedback" className={`mt-4 inline-block text-base font-semibold underline underline-offset-4 ${tone.ink}`}>
-          All guides
+          {t.cards.allGuides}
         </Link>
       </SoftDetails>
     </GenShell>
