@@ -18,6 +18,10 @@ frontend/out/
 frontend/.env.local
 frontend/.env
 
+# Local runtime data and editor state. Do not publish these.
+/data_store/
+.cursor/
+
 # OS / IDE
 .DS_Store
 Thumbs.db
