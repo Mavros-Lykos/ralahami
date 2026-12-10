@@ -108,12 +108,62 @@ def _phrase_in(phrase: str, query: str) -> bool:
     return re.search(rf"\b{re.escape(text)}\b", query) is not None
 
 
+_JOINED = re.compile(r"\b(?:and|or)\b")
+
+_NAMED_AS = {
+    "passport-application": ("passport", "ගමන් බලපත්", "கடவுச்சீட்டு"),
+    "nic-application": ("nic", "identity card", "හැඳුනුම්පත", "அடையாள அட்டை"),
+    "driving-license": ("driving licence", "driving license", "රියදුරු", "சாரதி"),
+    "revenue-licence": ("revenue licence", "revenue license", "vehicle licence", "vehicle license"),
+    "police-clearance": ("police clearance", "police report"),
+    "birth-certificate": ("birth certificate", "marriage certificate", "death certificate"),
+    "al-certificate-attestation": ("a/l", "o/l", "attestation", "attested"),
+    "epf-balance": ("epf", "provident fund"),
+    "etf-balance": ("etf", "trust fund"),
+    "business-name": ("business name", "sole trader", "trading name"),
+    "company-registration": ("company", "private limited", "pvt ltd", "registrar of companies"),
+    "start-a-business": ("start a business", "register a business", "register my business"),
+}
+
+
+def _named_services(query: str) -> set[str]:
+    named: set[str] = set()
+    for service_id, phrases in _NAMED_AS.items():
+        if service_id not in PROCESS_CATALOG:
+            continue
+        if any(_phrase_in(phrase, query) for phrase in phrases):
+            named.add(service_id)
+    return named
+
+
 def find_matching_process(query: str) -> GovServiceProcess | None:
     """Deterministic keyword match. A tie, or a phrase that names the other office, is a miss."""
     q = query.lower()
+    if "police report" in q:
+        return None
+    if (
+        ("gn certificate" in q or "grama niladhari certificate" in q or "grama niladhari letter" in q)
+        and "nic" not in q
+        and "identity card" not in q
+    ):
+        return None
+    if _JOINED.search(q):
+        named = _named_services(q)
+        if named == {"business-name", "company-registration"} or named == {
+            "business-name",
+            "company-registration",
+            "start-a-business",
+        }:
+            return PROCESS_CATALOG.get("start-a-business")
+        if len(named) > 1:
+            return None
     scored: list[tuple[int, GovServiceProcess]] = []
     for proc in PROCESS_CATALOG.values():
         if any(_phrase_in(phrase, q) for phrase in proc.not_this_if):
+            continue
+        if proc.needs_any and not any(_phrase_in(phrase, q) for phrase in proc.needs_any):
+            continue
+        if proc.needs_also_any and not any(_phrase_in(phrase, q) for phrase in proc.needs_also_any):
             continue
         score = sum(2 for kw in proc.keywords if _phrase_in(kw, q))
         if _phrase_in(proc.service_id.replace("-", " "), q):
@@ -122,6 +172,10 @@ def find_matching_process(query: str) -> GovServiceProcess | None:
             scored.append((score, proc))
     if not scored:
         return None
+    if any(phrase in q for phrase in ("birth certificate", "marriage certificate", "death certificate")):
+        birth = next((proc for _, proc in scored if proc.service_id == "birth-certificate"), None)
+        if birth is not None:
+            return birth
     best_score = max(score for score, _ in scored)
     winners = [proc for score, proc in scored if score == best_score]
     if len(winners) != 1:
