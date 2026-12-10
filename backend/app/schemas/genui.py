@@ -63,6 +63,26 @@ class TrapAlertPayload(BaseModel):
     evidence_note: str = ""
 
 
+class SourceClaimLine(BaseModel):
+    source_label: str
+    url: Optional[str] = None
+    statement: str
+    according_to: str = Field(
+        description="Citizen-facing line: According to [source], [statement]."
+    )
+
+
+class SourceInconsistencyPayload(BaseModel):
+    widget_type: Literal["source_inconsistency"] = "source_inconsistency"
+    service_id: str
+    topic: str
+    headline: str = "Official sources disagree on this point"
+    claims: list[SourceClaimLine]
+    suggestions: list[str]
+    evidence: EvidenceLevel = EvidenceLevel.AUDITED
+    evidence_note: str = ""
+
+
 class OfficialLinksPayload(BaseModel):
     widget_type: Literal["official_links"] = "official_links"
     service_id: str
