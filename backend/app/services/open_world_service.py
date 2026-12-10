@@ -4,6 +4,7 @@ import json
 import re
 import uuid
 from typing import Optional
+from urllib.parse import urlparse
 from pydantic import BaseModel, Field
 
 from app.agents.prompts import RALAHAMI_BASE_PROMPT, get_language_instruction
@@ -26,8 +27,10 @@ from app.schemas.genui import (
     TrapAlertPayload,
 )
 from app.services.model_orchestrator import ModelTier, model_orchestrator
+from app.services.source_conflict import detect_search_fee_inconsistency
 
 _VERIFY = "Verify on the official page"
+_FEE_CONFLICT_MSG = "Official pages disagree. Use the source links. There is no single fee."
 _PHONE_RE = re.compile(r"(?:\+94[\s-]?)?(?:0\d{2}[\s-]?\d{3}[\s-]?\d{4}|0\d{9}|1\d{3})\b")
 
 _EVIDENCE_NOTES = {
@@ -104,6 +107,16 @@ class DynamicCivicPlan(BaseModel):
 def normalize_intent(query: str) -> str:
     words = re.findall(r"[a-z0-9]{3,}", query.lower())
     return " ".join(sorted(set(words))) or query.strip().lower()
+
+
+def is_gov_lk_url(url: str) -> bool:
+    """Search citations must be Sri Lankan government hosts. Contact-list hosts are not enough."""
+    host = (urlparse(url).hostname or "").lower()
+    return host == "gov.lk" or host.endswith(".gov.lk")
+
+
+def official_search_citations(citations: list[dict]) -> list[dict]:
+    return [item for item in citations if is_gov_lk_url(item.get("url") or "")]
 
 
 def citations_from_grounding(response: object) -> list[dict]:
@@ -187,14 +200,25 @@ async def synthesize_open_world_workload(
     query: str,
     lang: LanguageCode,
     adk_note: str | None = None,
-) -> tuple[DynamicCivicPlan | None, list[dict]]:
+) -> tuple[DynamicCivicPlan | None, list[dict], str]:
     """One official search, then one JSON structuring call. No second research pass."""
+
+    def _unpack_cached(value):
+        if value is None:
+            return None
+        if isinstance(value, tuple) and len(value) == 2:
+            return value[0], value[1], ""
+        return value
+
     del adk_note
     if not model_orchestrator.is_configured():
-        return None, []
+        return None, [], ""
 
     intent = f"{lang.value}:{normalize_intent(query)}"
-    cached = model_orchestrator.get_cached("open_world_intent", intent)
+    if "REDACTED" in query:
+        cached = None
+    else:
+        cached = _unpack_cached(model_orchestrator.get_cached("open_world_intent", intent))
     if cached is not None:
         return cached
 
@@ -222,11 +246,11 @@ async def synthesize_open_world_workload(
         ),
     )
     grounded_text = (grounded_resp.text or "")[:8000]
-    citations = citations_from_grounding(grounded_resp)
-    if not grounded_text:
-        return None, citations
+    citations = official_search_citations(citations_from_grounding(grounded_resp))
+    if not grounded_text or not citations:
+        return None, citations, grounded_text
 
-    researched = model_orchestrator.get_cached("open_world_research", grounded_text)
+    researched = _unpack_cached(model_orchestrator.get_cached("open_world_research", grounded_text))
     if researched is not None:
         model_orchestrator.set_cached("open_world_intent", intent, researched)
         return researched
@@ -237,7 +261,11 @@ async def synthesize_open_world_workload(
         f"Source URLs from the search tool:\n{json.dumps(citations, ensure_ascii=False)}\n\n"
         "Turn this into the journey JSON. "
         "If a fee or phone was not in the research, write 'Verify on the official page'. "
-        "Do not add a URL that is not in the source list."
+        "Do not add a URL that is not in the source list. "
+        "ralahami_intro must sound like Ralahami the civic uncle — warm, short, protective — "
+        "two or three sentences with documents, office, next step. "
+        "No corporate cheer ('Certainly!', 'Great question!'). Prefer 'Sit.', 'Hold the bus.', 'Confirm on the official page.' "
+        "Do not list conflicting fee amounts in ralahami_intro; disagreements go in the UI card only."
     )
     struct_resp, _ = await model_orchestrator.generate_with_fallback(
         tier=ModelTier.LITE,
@@ -251,41 +279,41 @@ async def synthesize_open_world_workload(
         ),
     )
     plan = scrub_plan(DynamicCivicPlan.model_validate_json(struct_resp.text), grounded_text, citations)
-    result = (plan, citations)
-    model_orchestrator.set_cached("open_world_research", grounded_text, result)
-    model_orchestrator.set_cached("open_world_intent", intent, result)
+    result = (plan, citations, grounded_text)
+    if "REDACTED" not in query:
+        model_orchestrator.set_cached("open_world_research", grounded_text, result)
+        model_orchestrator.set_cached("open_world_intent", intent, result)
     return result
 
 
 def dynamic_plan_to_genui_widgets(
     plan: DynamicCivicPlan,
     evidence: EvidenceLevel = EvidenceLevel.SEARCH_GROUNDED,
+    grounded_text: str = "",
+    citations: list[dict] | None = None,
 ) -> list[dict]:
     """Convert a DynamicCivicPlan into validated GenUI widget payloads."""
     widgets: list[dict] = []
     note = _EVIDENCE_NOTES.get(evidence, _EVIDENCE_NOTES[EvidenceLevel.SEARCH_GROUNDED])
+    cit_list = citations or []
 
-    if plan.traps:
-        traps = [
-            TrapWarning(
-                id=f"dyn-trap-{i}",
-                severity=t.severity,
-                title=t.title,
-                description=t.description,
-                workaround=t.workaround,
-                verified_citizens=0,
-                department=t.department,
-            )
-            for i, t in enumerate(plan.traps)
-        ]
-        widgets.append(
-            TrapAlertPayload(
-                service_id=plan.service_slug,
-                traps=traps,
-                evidence=evidence,
-                evidence_note=note,
-            ).model_dump()
-        )
+    search_conflict = detect_search_fee_inconsistency(
+        plan.service_slug,
+        plan.service_title,
+        grounded_text,
+        cit_list,
+        evidence=evidence,
+        evidence_note=note,
+    )
+    search_conflict_payload = None
+    if search_conflict:
+        plan = plan.model_copy(update={"estimated_cost": _FEE_CONFLICT_MSG})
+        search_conflict_payload = search_conflict.model_dump()
+
+    def _step_fee(fee: str) -> str:
+        if search_conflict and re.search(r"\d", fee or ""):
+            return _FEE_CONFLICT_MSG
+        return fee
 
     steps = [
         ProcessStep(
@@ -295,7 +323,7 @@ def dynamic_plan_to_genui_widgets(
             location=s.location,
             maps_query=s.maps_query,
             estimated_time=s.estimated_time,
-            fee_lkr=s.fee_lkr,
+            fee_lkr=_step_fee(s.fee_lkr),
             required_documents=s.required_documents,
             instructions=s.instructions,
             appointment_required=s.appointment_required,
@@ -318,6 +346,9 @@ def dynamic_plan_to_genui_widgets(
             evidence_note=note,
         ).model_dump()
     )
+
+    if search_conflict_payload:
+        widgets.append(search_conflict_payload)
 
     if plan.time_blocks or plan.google_reviews:
         from urllib.parse import quote_plus
@@ -376,10 +407,9 @@ def dynamic_plan_to_genui_widgets(
         for c in plan.contacts
     ] or [
         OfficialContact(
-            label="Government Information Centre (GIC)",
-            url="https://www.gic.gov.lk/",
-            phone="1919",
-            carrier_note="Always verify exact counter documents on the department portal before traveling.",
+            label="gov.lk",
+            url="https://www.gov.lk/",
+            carrier_note="Confirm counter documents on the department’s official page before traveling.",
             status=HealthStatus.ONLINE,
         )
     ]
@@ -431,107 +461,9 @@ def build_offline_open_world_scaffold(query: str, lang: LanguageCode) -> tuple[s
     """Honest universal civic verification workflow when live Gemini Search is offline."""
     clean_q = query.strip()
     slug = re.sub(r"[^a-z0-9]+", "-", clean_q.lower()).strip("-")[:32] or "custom-gov-service"
-
-    steps = [
-        ProcessStep(
-            step_number=1,
-            title="Check Official Portal & GIC Procedure Index",
-            department="Government Information Centre (GIC) / gov.lk",
-            location="Online — gic.gov.lk & gov.lk (Before visiting any office!)",
-            maps_query=f"{clean_q} Sri Lanka government office",
-            estimated_time="5–10 mins online",
-            fee_lkr="Verify exact statutory fee on official portal",
-            required_documents=[
-                "Original National Identity Card (NIC) + 2 clear photocopies",
-                "Original Birth Certificate (keep handy for identity/civil requests)",
-                "Any prior receipts, reference numbers, or letters received",
-            ],
-            instructions=(
-                f"To look up '{clean_q}' safely without risking wrong fees or dead phone numbers: "
-                "first search GIC (gic.gov.lk) or gov.lk for the exact responsible Ministry/Department, "
-                "and check whether your Grama Niladhari or Divisional Secretariat must endorse your form BEFORE traveling to Colombo."
-            ),
-            appointment_required=False,
-            appointment_url=f"https://www.google.com/search?q={clean_q.replace(' ', '+')}+site%3Agov.lk",
-        ),
-        ProcessStep(
-            step_number=2,
-            title="Verify Appointment & Local Endorsement Rules",
-            department="Divisional Secretariat / Responsible Department",
-            location="Your local Divisional Secretariat OR relevant Ministry counter",
-            maps_query="Divisional Secretariat Office near me Sri Lanka",
-            estimated_time="Confirm before travel",
-            fee_lkr="Check counter tariff",
-            required_documents=[
-                "Completed application form (downloadable from .gov.lk)",
-                "Grama Niladhari endorsement (required for most residency/civil/permit filings)",
-            ],
-            instructions=(
-                "Many Sri Lankan departments (Immigration, DRP, Foreign Ministry, NTMI, DMT) turn away walk-ins "
-                "or reject forms missing a Grama Niladhari / Divisional Secretariat stamp. Confirm appointment requirements first."
-            ),
-            appointment_required=True,
-            appointment_url="https://www.gic.gov.lk/",
-        ),
-    ]
+    note = _EVIDENCE_NOTES[EvidenceLevel.UNKNOWN]
 
     widgets = [
-        TrapAlertPayload(
-            service_id=slug,
-            traps=[
-                TrapWarning(
-                    id="open-world-key-notice",
-                    severity="medium",
-                    title="This workload is not in the audited files",
-                    description=(
-                        f"'{clean_q}' is outside the six hand-audited workflows, and live search "
-                        "is off on this server. Ralahami will not invent a fee or a phone number."
-                    ),
-                    workaround=(
-                        "Use the site:.gov.lk link below, or set GEMINI_API_KEY so the Google ADK "
-                        "coordinator can search official pages. Until then, treat every fee as unknown."
-                    ),
-                    verified_citizens=0,
-                    department="Ralahami",
-                )
-            ],
-            evidence=EvidenceLevel.UNKNOWN,
-            evidence_note=_EVIDENCE_NOTES[EvidenceLevel.UNKNOWN],
-        ).model_dump(),
-        JourneyPlannerPayload(
-            service_id=slug,
-            service_title=f"Civic Guide: {clean_q[:60]}",
-            branch_label="Check the official page before you travel",
-            total_estimated_time="Verify portal first (saves 1–2 wasted trips)",
-            estimated_cost="Unknown until the official page says so",
-            steps=steps,
-            last_verified="Not audited",
-            evidence=EvidenceLevel.UNKNOWN,
-            evidence_note=_EVIDENCE_NOTES[EvidenceLevel.UNKNOWN],
-        ).model_dump(),
-        TimeAndReviewsPayload(
-            service_id=slug,
-            total_door_to_door="Check online first (10 mins) · Physical counter varies (1–4 hrs)",
-            recommended_arrival="8:00 AM – 8:30 AM (check Google Reviews & token cutoffs first)",
-            time_blocks=[
-                TimeBlockItem(phase="1. Online .gov.lk & GIC Check", duration="10 mins", percent=25, tip="Verify if online e-service exists"),
-                TimeBlockItem(phase="2. GN / Divisional Secretariat Prep", duration="30–90 mins", percent=35, tip="Get local seal if required"),
-                TimeBlockItem(phase="3. Department Counter & Wait", duration="1–3 hrs", percent=40, tip="Arrive before 8:30 AM"),
-            ],
-            reviews=[
-                GoogleReviewInsight(
-                    place_name=f"{clean_q[:45]} — Sri Lanka Gov Office Reviews",
-                    maps_reviews_url=f"https://www.google.com/maps/search/?api=1&query={clean_q.replace(' ', '+')}+Sri+Lanka+office",
-                    typical_wait="Check Google Maps 'Popular Times' & recent reviews before leaving",
-                    best_time_to_go="8:00 AM – 8:30 AM on Tue–Thu (Mondays & Fridays are heaviest)",
-                    review_takeaways=[
-                        "Check recent Google Maps reviews for hidden token cutoff times before 1:00 PM.",
-                    ],
-                )
-            ],
-            evidence=EvidenceLevel.UNKNOWN,
-            evidence_note=_EVIDENCE_NOTES[EvidenceLevel.UNKNOWN],
-        ).model_dump(),
         OfficialLinksPayload(
             service_id=slug,
             department="Sri Lanka e-Government Gateway",
@@ -539,15 +471,13 @@ def build_offline_open_world_scaffold(query: str, lang: LanguageCode) -> tuple[s
             evidence_note=_EVIDENCE_NOTES[EvidenceLevel.UNKNOWN],
             contacts=[
                 OfficialContact(
-                    label="Search .gov.lk directly for this workload",
-                    url=f"https://www.google.com/search?q={clean_q.replace(' ', '+')}+site%3Agov.lk",
+                    label="gov.lk",
+                    url="https://www.gov.lk/",
                     status=HealthStatus.ONLINE,
                 ),
                 OfficialContact(
-                    label="Government Information Centre (GIC)",
-                    url="https://www.gic.gov.lk/",
-                    phone="1919",
-                    carrier_note="Ask 1919 specifically: 'Do I need an online appointment or Grama Niladhari letter before going?'",
+                    label="gov.lk service directory",
+                    url="https://www.gov.lk/view_department.php?deptview=1",
                     status=HealthStatus.ONLINE,
                 ),
             ],
@@ -555,7 +485,7 @@ def build_offline_open_world_scaffold(query: str, lang: LanguageCode) -> tuple[s
         FollowUpSuggestionsPayload(
             suggestions=[
                 "Do I need a Grama Niladhari letter for this?",
-                "What if 1919 gives me incomplete info?",
+                "Official pages disagree — what should I trust?",
                 "Scan a photo of my form or letter instead",
             ]
         ).model_dump(),
@@ -563,13 +493,13 @@ def build_offline_open_world_scaffold(query: str, lang: LanguageCode) -> tuple[s
 
     if lang == LanguageCode.SI:
         reply = (
-            f"හරි, **\"{clean_q}\"** ගැන මම පියවර සැකැස්මක් පහතින් දැම්මා. "
-            "සජීවී .gov.lk තොරතුරු සෙවුම (Gemini API key) සක්‍රීය කළ විට ඕනෑම අමාත්‍යාංශ වැඩකට අදාළ සම්පූර්ණ විස්තර ස්වයංක්‍රීයව ලබාගත හැක."
+            f"\"{clean_q}\" පරීක්ෂා කළ ගොනුවල නැහැ. ගාස්තුව නිල පිටුවෙන් බලන්න. "
+            "මෙය ස්වාධීන සහකාරියක් — රජයේ සේවාවක් නොවේ."
         )
     elif lang == LanguageCode.TA:
         reply = (
-            f"**\"{clean_q}\"** சேவைக்கான வழிகாட்டியை கீழே கொடுத்துள்ளேன். "
-            "நேரடி .gov.lk தேடலுக்கு GEMINI_API_KEY இணைக்கப்பட்டால் எந்தவொரு அரசு சேவைக்கும் துல்லியமான படிகளைப் பெறலாம்."
+            f"\"{clean_q}\" சரிபார்த்த கோப்புகளில் இல்லை. கட்டணத்தை அதிகாரப்பூர்வ பக்கத்தில் பாருங்கள். "
+            "இது தனி துணை — அரசுச் சேவை அல்ல."
         )
     else:
         reply = (
