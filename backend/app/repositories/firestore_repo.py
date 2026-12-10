@@ -126,3 +126,14 @@ class FirestoreTransparencyRepository(LocalJsonTransparencyRepository):
         if record:
             self._safe_set("ralahami_change_reports", record.report_id, record.model_dump())
         return record
+
+    def close_reports_for_service(self, service_id: str, note: str) -> int:
+        before = {item.report_id: item.status for item in self.list_change_reports()}
+        closed = super().close_reports_for_service(service_id, note)
+        if closed:
+            for record in self.list_change_reports():
+                if record.service_id == service_id and before.get(record.report_id) != record.status:
+                    self._safe_set(
+                        "ralahami_change_reports", record.report_id, record.model_dump()
+                    )
+        return closed
