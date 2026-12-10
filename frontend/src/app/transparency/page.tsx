@@ -7,6 +7,7 @@ import { API_BASE, fetchTransparencyFlags, submitCitizenFlag } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { RADAR_FLAG_TAGS, radarFlagSearchParams } from "@/lib/report-filters";
 import { HashtagFilterBar } from "@/components/site/HashtagFilterBar";
+import { ListPager } from "@/components/site/ListPager";
 import { PAGE_PORTRAITS } from "@/lib/ralahami-persona";
 import { CheckCircle2, Users } from "lucide-react";
 
@@ -76,6 +77,10 @@ export default function TransparencyDashboardPage() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [flagError, setFlagError] = useState("");
+  const [reportPage, setReportPage] = useState(1);
+  const [healthPage, setHealthPage] = useState(1);
+  const reportPageSize = 5;
+  const healthPageSize = 6;
 
   const loadFlags = async (search = flagSearch, tag = flagTag) => {
     const params = radarFlagSearchParams(search, tag);
@@ -139,6 +144,7 @@ export default function TransparencyDashboardPage() {
       setTargetValue("");
       setDescription("");
       setSent(true);
+      setReportPage(1);
       await loadFlags(flagSearch, flagTag);
       window.setTimeout(() => setSent(false), 3000);
     } catch (err) {
@@ -147,6 +153,21 @@ export default function TransparencyDashboardPage() {
       setSending(false);
     }
   };
+
+  const reportPageCount = Math.max(1, Math.ceil(flags.length / reportPageSize));
+  const safeReportPage = Math.min(reportPage, reportPageCount);
+  const visibleFlags = flags.slice(
+    (safeReportPage - 1) * reportPageSize,
+    safeReportPage * reportPageSize
+  );
+  const healthPageCount = Math.max(1, Math.ceil(health.length / healthPageSize));
+  const safeHealthPage = Math.min(healthPage, healthPageCount);
+  const visibleHealth = health.slice(
+    (safeHealthPage - 1) * healthPageSize,
+    safeHealthPage * healthPageSize
+  );
+  const pageStatus = (page: number, pages: number) =>
+    t.radar.pageStatus.replace("{page}", String(page)).replace("{pages}", String(pages));
 
   const lastChecked = health.reduce<string | null>((latest, item) => {
     if (!item.checked_at) return latest;
@@ -257,7 +278,7 @@ export default function TransparencyDashboardPage() {
           </form>
         </section>
 
-        <section className="mt-14">
+        <section id="radar-reports" className="mt-14 scroll-mt-4">
           <h2 className="text-2xl font-semibold text-[#132c26]">Citizen reports</h2>
           <p className="mt-3 text-base leading-8 text-[#3d5a50]">
             {flags.length} {flags.length === 1 ? "note" : "notes"} from people who hit the same wall.
@@ -270,6 +291,7 @@ export default function TransparencyDashboardPage() {
               onChange={(e) => {
                 const value = e.target.value;
                 setFlagSearch(value);
+                setReportPage(1);
                 void loadFlags(value, flagTag);
               }}
               placeholder={t.radar.flagSearchPlaceholder}
@@ -280,13 +302,14 @@ export default function TransparencyDashboardPage() {
               activeTag={flagTag}
               onToggle={(id) => {
                 setFlagTag(id);
+                setReportPage(1);
                 void loadFlags(flagSearch, id);
               }}
             />
           </div>
 
           <div className="mt-8 space-y-8">
-            {flags.map((f) => (
+            {visibleFlags.map((f) => (
               <article key={f.flag_id} className="border-t border-[#dccfb2] pt-8">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-[#dccfb2] bg-[#fffdf7] px-2.5 py-0.5 text-xs font-semibold text-[#0e4a3c]">
@@ -333,16 +356,28 @@ export default function TransparencyDashboardPage() {
               </p>
             ) : null}
           </div>
+          <ListPager
+            page={safeReportPage}
+            pageCount={reportPageCount}
+            onPage={(page) => {
+              setReportPage(page);
+              document.getElementById("radar-reports")?.scrollIntoView({ block: "start" });
+            }}
+            label={t.radar.reportsPages}
+            previousLabel={t.radar.pagePrevious}
+            nextLabel={t.radar.pageNext}
+            status={pageStatus(safeReportPage, reportPageCount)}
+          />
         </section>
 
-        <section className="mt-16">
+        <section id="radar-checks" className="mt-16 scroll-mt-4">
           <h2 className="text-2xl font-semibold text-[#132c26]">Site checks</h2>
           <p className="mt-3 text-base leading-8 text-[#3d5a50]">
             {health.length} portals measured from this desk.
             {lastChecked ? ` ${t.radar.lastChecked} ${formatWhen(lastChecked)}.` : ""}
           </p>
           <div className="mt-8 space-y-8">
-            {health.map((item) => (
+            {visibleHealth.map((item) => (
               <article key={item.url} className="border-t border-[#dccfb2] pt-8">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <h3 className="text-xl font-semibold text-[#132c26]">{item.label}</h3>
@@ -370,6 +405,18 @@ export default function TransparencyDashboardPage() {
               <p className="text-base leading-8 text-[#3d5a50]">{t.radar.healthEmpty}</p>
             ) : null}
           </div>
+          <ListPager
+            page={safeHealthPage}
+            pageCount={healthPageCount}
+            onPage={(page) => {
+              setHealthPage(page);
+              document.getElementById("radar-checks")?.scrollIntoView({ block: "start" });
+            }}
+            label={t.radar.checksPages}
+            previousLabel={t.radar.pagePrevious}
+            nextLabel={t.radar.pageNext}
+            status={pageStatus(safeHealthPage, healthPageCount)}
+          />
         </section>
       </main>
       <SiteFooter />
