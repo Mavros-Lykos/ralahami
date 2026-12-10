@@ -7,14 +7,48 @@
   "summary": "Official workflow to get G.C.E. A/L or O/L results certified by the Department of Examinations and authenticated/attested by the Ministry of Foreign Affairs (MFA) Consular Division.",
   "keywords": [
     "attestation",
+    "attested",
     "a/l",
     "o/l",
+    "advanced level",
+    "ordinary level",
     "foreign ministry",
     "mfa",
     "doenets",
     "examinations",
     "සහතික විදේශ",
-    "பரீட்சை"
+    "උසස් පෙළ",
+    "සාමාන්‍ය පෙළ",
+    "பரீட்சை",
+    "உயர்தர",
+    "சாதாரண தர"
+  ],
+  "needs_any": [
+    "attestation",
+    "attested",
+    "attest",
+    "authenticate",
+    "authentication",
+    "foreign ministry",
+    "mfa",
+    "consular",
+    "සහතික විදේශ",
+    "அத்தாட்சி"
+  ],
+  "needs_also_any": [
+    "a/l",
+    "o/l",
+    "advanced level",
+    "ordinary level",
+    "examinations",
+    "doenets",
+    "g.c.e",
+    "gce",
+    "பரீட்சை",
+    "උසස් පෙළ",
+    "සාමාන්‍ය පෙළ",
+    "உயர்தர",
+    "சாதாரண தர"
   ],
   "triage_question": "Was your A/L or O/L exam held in 2001 or later, and do you need a digital or physical attested certificate?",
   "branches": [
@@ -268,6 +302,10 @@
   "not_this_if": [
     "birth certificate",
     "marriage certificate",
-    "death certificate"
+    "death certificate",
+    "degree",
+    "university",
+    "diploma",
+    "embassy"
   ]
 }
