@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { AboutPageView } from "@/components/site/LocalizedPages";
+import { WhyPageView } from "@/components/site/LocalizedPages";
 
-export const metadata: Metadata = { title: "About" };
+export const metadata: Metadata = { title: "Why this exists" };
 
 export default function AboutPage() {
-  return <AboutPageView />;
+  return <WhyPageView />;
 }
