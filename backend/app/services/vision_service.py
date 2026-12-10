@@ -4,14 +4,9 @@ import json
 
 from app.agents.tools import build_genui_widgets_for_process
 from app.data.processes import PROCESS_CATALOG
-from app.schemas.civic import LanguageCode
 from app.schemas.genui import RalahamiState, ReceiptDiagnosisPayload
 from app.services.guardrails import redact_personal_pii, screen_user_input
 from app.services.model_orchestrator import ModelTier, model_orchestrator
-from app.services.open_world_service import (
-    dynamic_plan_to_genui_widgets,
-    synthesize_open_world_workload,
-)
 
 
 def strip_camera_metadata(raw: bytes, mime: str) -> bytes:
@@ -101,7 +96,6 @@ async def analyze_receipt_image(
         }
 
     matched_proc = None
-    dynamic_widgets: list[dict] | None = None
     image_bytes = strip_camera_metadata(image_bytes, mime_type)
 
     try:
@@ -140,13 +134,6 @@ async def analyze_receipt_image(
             sid = parsed.get("matched_service_id", "other")
             if sid in PROCESS_CATALOG:
                 matched_proc = PROCESS_CATALOG[sid]
-            else:
-                plan, _ = await synthesize_open_world_workload(
-                    f"{diagnosis.document_type} from {diagnosis.issuing_department}. {diagnosis.next_critical_action}. {safe_note}",
-                    LanguageCode.EN,
-                )
-                if plan:
-                    dynamic_widgets = dynamic_plan_to_genui_widgets(plan)
     except Exception:
         pass
 
@@ -155,8 +142,6 @@ async def analyze_receipt_image(
             matched_proc,
             user_query=safe_note or diagnosis.document_type,
         )
-    elif dynamic_widgets:
-        widgets = dynamic_widgets
     else:
         widgets = [diagnosis.model_dump()]
     message, _ = redact_personal_pii(
