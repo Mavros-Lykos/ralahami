@@ -27,7 +27,7 @@
           "location": "Your residential Grama Niladhari division",
           "maps_query": "Divisional Secretariat Office near me Sri Lanka",
           "estimated_time": "1–2 days (check GN office days — usually Tue/Thu/Sat mornings)",
-          "fee_lkr": "Free (for GN certification)",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "Original Birth Certificate",
             "ICAO-standard Photo Studio Receipt (DRP-authorized)",
@@ -37,7 +37,9 @@
           "appointment_required": false,
           "appointment_url": null,
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
-          "trap_ids": []
+          "trap_ids": [],
+          "fee_status": "gap",
+          "fee_source_claims": []
         },
         {
           "step_number": 2,
@@ -46,7 +48,25 @@
           "location": "Divisional Secretariat (Normal) OR DRP 10th Floor, Suhurupaya, Battaramulla (One-Day)",
           "maps_query": "Department for Registration of Persons Suhurupaya Battaramulla",
           "estimated_time": "Normal: 2–6 weeks · One-Day: Same day at Battaramulla",
-          "fee_lkr": "Normal: LKR 200–1,000 · One-Day surcharge: ~LKR 2,000",
+          "fee_lkr": "Official pages disagree. Use the source links. There is no single fee.",
+          "fee_status": "conflict",
+          "fee_source_claims": [
+            {
+              "source_label": "DRP published fee table",
+              "url": "https://drp.gov.lk/en/normal.php",
+              "statement": "lists one-day service Rs 2,000, lost duplicate Rs 1,000, and fines — but does not list one ordinary first-time issuance fee"
+            },
+            {
+              "source_label": "Vavuniya South Divisional Secretariat (local counter page)",
+              "url": "https://vavuniyasouth.ds.gov.lk",
+              "statement": "states Rs 320 for ordinary NIC applications at that division"
+            },
+            {
+              "source_label": "Government Information Centre (GIC)",
+              "url": "https://www.gic.gov.lk",
+              "statement": "states Rs 200 in a general article — conflicts with other official pages"
+            }
+          ],
           "required_documents": [
             "GN-certified & Divisional Secretary-countersigned application",
             "Original Birth Certificate",
@@ -56,7 +76,11 @@
           "appointment_required": true,
           "appointment_url": "https://drp.gov.lk",
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
-          "trap_ids": []
+          "trap_ids": [],
+          "fee_suggestions": [
+            "Use the DRP table for one-day service, a lost duplicate, and fines. The ordinary first-time fee is not in that table.",
+            "A local Divisional Secretariat figure is for that division. It is not a national price."
+          ]
         }
       ],
       "contacts": [
@@ -95,5 +119,9 @@
   "last_verified": "2026-12-01",
   "source_urls": [
     "https://drp.gov.lk"
+  ],
+  "not_this_if": [
+    "passport",
+    "birth certificate"
   ]
 }
