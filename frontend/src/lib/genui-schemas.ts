@@ -102,6 +102,24 @@ export const TrapAlertSchema = z.object({
   evidence_note: z.string().default(""),
 });
 
+export const SourceInconsistencySchema = z.object({
+  widget_type: z.literal("source_inconsistency"),
+  service_id: z.string(),
+  topic: z.string(),
+  headline: z.string().default("Official sources disagree on this point"),
+  claims: z.array(
+    z.object({
+      source_label: z.string(),
+      url: z.string().nullable().optional(),
+      statement: z.string(),
+      according_to: z.string(),
+    })
+  ),
+  suggestions: z.array(z.string()),
+  evidence: EvidenceLevelSchema.default("audited"),
+  evidence_note: z.string().default(""),
+});
+
 export const OfficialLinksSchema = z.object({
   widget_type: z.literal("official_links"),
   service_id: z.string(),
@@ -230,6 +248,7 @@ export const GenUIWidgetSchema = z.discriminatedUnion("widget_type", [
   CarrierGateSchema,
   JourneyPlannerSchema,
   TrapAlertSchema,
+  SourceInconsistencySchema,
   OfficialLinksSchema,
   ReceiptDiagnosisSchema,
   ReadinessPassSchema,
