@@ -20,6 +20,24 @@ def detect_language(text: str, requested: LanguageCode) -> LanguageCode:
     return requested
 
 
+def build_triage_intro(lang: LanguageCode, proc_title: str) -> str:
+    """Intro when the checked file has more than one route and the person still has to choose."""
+    if lang == LanguageCode.SI:
+        return (
+            f"මේක පරීක්ෂා කළ ගොනුව — {proc_title}. "
+            "මාර්ග එකකට වඩා තියෙනවා. ඔබේ ලියකියවිලි වලට ගැලපෙන එක තෝරන්න."
+        )
+    if lang == LanguageCode.TA:
+        return (
+            f"இது சரிபார்த்த கோப்பு — {proc_title}. "
+            "ஒன்றுக்கு மேற்பட்ட வழிகள் உள்ளன. உங்கள் ஆவணங்களுக்குப் பொருந்தும் வழியைத் தேர்ந்தெடுங்கள்."
+        )
+    return (
+        f"This is the checked file for {proc_title}. "
+        "It has more than one route. Choose the one that matches your papers."
+    )
+
+
 def build_catalog_fallback_intro(
     query: str,
     lang: LanguageCode,
