@@ -2,6 +2,8 @@
 
 import React from "react";
 import { GenUIWidgetSchema } from "@/lib/genui-schemas";
+import { SpeakButton } from "@/components/SpeakButton";
+import { useI18n } from "@/lib/i18n";
 import { GenBody, GenMeta, GenShell, GenTitle, tone } from "./GenShell";
 
 type ReceiptDiagnosisData = Extract<
@@ -10,19 +12,25 @@ type ReceiptDiagnosisData = Extract<
 >;
 
 export function ReceiptDiagnosisCard({ data }: { data: ReceiptDiagnosisData }) {
+  const { t } = useI18n();
   return (
     <GenShell>
-      <GenMeta>Document scan · read in memory, not stored</GenMeta>
+      <GenMeta>{t.cards.scanMeta}</GenMeta>
       <GenTitle>{data.document_type}</GenTitle>
-      <GenBody>Issued by {data.issuing_department}.</GenBody>
+      <GenBody>
+        {t.cards.issuedBy} {data.issuing_department}.
+      </GenBody>
       <div className="mt-6 space-y-4">
         <div>
-          <p className={`text-sm font-medium ${tone.mute}`}>Where you are</p>
+          <p className={`text-sm font-medium ${tone.mute}`}>{t.cards.whereYouAre}</p>
           <p className={`mt-1 text-lg font-semibold ${tone.ink}`}>{data.detected_stage}</p>
         </div>
         <div>
-          <p className={`text-sm font-medium ${tone.mute}`}>Next move</p>
+          <p className={`text-sm font-medium ${tone.mute}`}>{t.cards.nextMove}</p>
           <p className={`mt-1 text-lg font-semibold ${tone.okInk}`}>{data.next_critical_action}</p>
+          <div className="mt-3">
+            <SpeakButton text={data.next_critical_action} />
+          </div>
         </div>
       </div>
       {data.missing_warnings.length > 0 ? (
