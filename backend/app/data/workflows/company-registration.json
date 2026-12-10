@@ -1,0 +1,73 @@
+{
+  "service_id": "company-registration",
+  "title": "Company registration",
+  "title_si": "සමාගම් ලියාපදිංචිය",
+  "title_ta": "நிறுவனப் பதிவு",
+  "category": "Business",
+  "summary": "A company is registered with the Registrar of Companies. A business name is a Divisional Secretariat matter. The current fee schedule is not in this file.",
+  "keywords": [
+    "company registration",
+    "registrar of companies",
+    "register a company",
+    "private limited",
+    "pvt ltd",
+    "eroc",
+    "drc.gov",
+    "සමාගම් ලියාපදිංචි",
+    "நிறுவனப் பதிவு"
+  ],
+  "not_this_if": [
+    "business name",
+    "sole trader",
+    "trading name",
+    "trade licence",
+    "trade license",
+    "start a business",
+    "register a business",
+    "register my business"
+  ],
+  "triage_question": null,
+  "branches": [
+    {
+      "branch_id": "drc-company",
+      "label": "Registrar of Companies — not a business name",
+      "description": "Use the department's own site. Do not start at a Divisional Secretariat for a company.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Open the Registrar of Companies service",
+          "department": "Department of the Registrar of Companies",
+          "location": "Online — drc.gov.lk",
+          "maps_query": "Registrar of Companies Sri Lanka",
+          "estimated_time": "See the official page",
+          "fee_lkr": "Verify on the official page",
+          "fee_status": "gap",
+          "required_documents": [
+            "The document list on drc.gov.lk for the company type"
+          ],
+          "instructions": "This file does not state a fee. The department fee schedule was not opened in the checked research. Read it on drc.gov.lk before you pay. A sole-trader business name is not this service.",
+          "appointment_required": false,
+          "appointment_url": "https://drc.gov.lk",
+          "working_hours": "See the official page",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "Registrar of Companies",
+          "url": "https://drc.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": []
+    }
+  ],
+  "last_verified": "2026-12-09",
+  "source_urls": [
+    "https://drc.gov.lk"
+  ]
+}
