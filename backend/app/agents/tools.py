@@ -1,12 +1,13 @@
 """ADK FunctionTools & GenUI payload builders for Ralahami."""
 
 from typing import Optional
+import re
 import uuid
 
 from app.data.office_coords import COUNTER_PHRASES_BY_SERVICE, extract_office_stops
 from app.data.processes import PROCESS_CATALOG, find_matching_process
 from app.data.time_and_reviews import get_time_and_reviews
-from app.schemas.civic import GovServiceProcess, LanguageCode
+from app.schemas.civic import GovServiceProcess, HealthStatus, LanguageCode
 from app.services.localize import checked_file_note, translate_tree
 from app.schemas.genui import (
     CounterPhrasePayload,
@@ -126,7 +127,23 @@ def _branch_match_score(branch, query: str) -> int:
     return score
 
 
+def _branch_named_in_query(proc: GovServiceProcess, user_query: str):
+    q = user_query.strip().lower()
+    if not q:
+        return None
+    for branch in proc.branches:
+        if q == branch.branch_id.lower() or q == branch.label.lower():
+            return branch
+    named = [branch for branch in proc.branches if branch.label.lower() in q]
+    if len(named) == 1:
+        return named[0]
+    return None
+
+
 def _select_branch(proc: GovServiceProcess, branch_id: Optional[str], user_query: str):
+    named = _branch_named_in_query(proc, user_query)
+    if named is not None:
+        return named
     if branch_id:
         for b in proc.branches:
             if b.branch_id == branch_id:
@@ -141,10 +158,19 @@ def _select_branch(proc: GovServiceProcess, branch_id: Optional[str], user_query
 
 
 def _needs_triage(proc: GovServiceProcess, branch_id: Optional[str], user_query: str) -> bool:
-    if branch_id or not proc.triage_question or len(proc.branches) < 2:
+    if not proc.triage_question or len(proc.branches) < 2:
         return False
+    if _branch_named_in_query(proc, user_query) is not None:
+        return False
+    if branch_id:
+        return False
+    if re.search(r"\bor\b", user_query.lower()):
+        return True
     scores = [_branch_match_score(b, user_query.lower()) for b in proc.branches]
-    return max(scores, default=0) == 0
+    best = max(scores, default=0)
+    if best == 0:
+        return True
+    return scores.count(best) > 1
 
 
 _FEE_GAP = "Verify on the official page"
@@ -202,12 +228,31 @@ def build_genui_widgets_for_process(
                 ],
             ).model_dump()
         )
+        widgets.append(
+            FollowUpSuggestionsPayload(
+                suggestions=[
+                    "Can this be done online?",
+                    "Show official links and numbers",
+                    "I need this in Sinhala",
+                    "I need this in Tamil",
+                ]
+            ).model_dump()
+        )
+        widgets = translate_tree(widgets, lang)
+        labels = {branch.branch_id: branch.label for branch in proc.branches}
+        for widget in widgets:
+            if widget.get("widget_type") != "decision_triage":
+                continue
+            for option in widget.get("options") or []:
+                if option.get("id") in labels:
+                    option["prompt_reply"] = labels[option["id"]]
+        return widgets
 
     if selected_branch.traps:
         widgets.append(
             TrapAlertPayload(
                 service_id=proc.service_id,
-                traps=selected_branch.traps,
+                traps=[trap.model_copy(update={"verified_citizens": 0}) for trap in selected_branch.traps],
                 evidence=EvidenceLevel.AUDITED,
                 evidence_note=audit_note,
             ).model_dump()
@@ -254,7 +299,14 @@ def build_genui_widgets_for_process(
         c_copy = c.model_copy()
         if c_copy.url and c_copy.url in health_map:
             h = health_map[c_copy.url]
-            c_copy.status = h["status"]
+            status = str(h.get("status") or "unverified")
+            if status == "ok":
+                status = "online"
+            if status == "rejected":
+                status = "broken"
+            if status not in {"online", "degraded", "broken", "carrier_locked", "unverified"}:
+                status = "unverified"
+            c_copy.status = HealthStatus(status)
             c_copy.last_checked = h["checked_at"]
         enriched_contacts.append(c_copy)
 
