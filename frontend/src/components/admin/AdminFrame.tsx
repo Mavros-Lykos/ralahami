@@ -8,6 +8,7 @@ import { useAdminSession } from "@/lib/admin-session";
 const NAV = [
   { href: "/admin", label: "Desk" },
   { href: "/admin/inbox", label: "Inbox" },
+  { href: "/admin/misses", label: "Misses" },
   { href: "/admin/files", label: "Files" },
   { href: "/admin/models", label: "Models" },
   { href: "/admin/people", label: "People" },
@@ -21,7 +22,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
   const navItems = NAV;
 
   return (
-    <div className="flex min-h-dvh bg-[#f3f6f4] text-[#143028]">
+    <div className="flex min-h-dvh bg-[#faf7ef] text-[#132c26]">
       <aside className="hidden w-56 shrink-0 flex-col bg-[#0e4a3c] text-[#e7f6f0] md:flex">
         <div className="px-5 py-6">
           <p className="text-sm font-semibold text-white">Ralahami Desk</p>
@@ -61,7 +62,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-[#c5ddd0] bg-white px-4 py-3 md:px-8">
+        <header className="flex items-center justify-between gap-3 border-b border-[#dccfb2] bg-white px-4 py-3 md:px-8">
           <button
             type="button"
             className="text-sm font-semibold md:hidden"
@@ -69,13 +70,13 @@ export function AdminFrame({ children }: { children: ReactNode }) {
           >
             Menu
           </button>
-          <p className="text-sm text-[#3d5c50]">
+          <p className="text-sm text-[#3d5a50]">
             {overview?.desk.gemini_configured ? "Lookup is on." : "Lookup is off."}{" "}
             No citizen chats or photos are stored here.
           </p>
         </header>
         {navOpen ? (
-          <nav className="flex flex-wrap gap-3 border-b border-[#c5ddd0] bg-white px-4 py-3 md:hidden">
+          <nav className="flex flex-wrap gap-3 border-b border-[#dccfb2] bg-white px-4 py-3 md:hidden">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -86,7 +87,7 @@ export function AdminFrame({ children }: { children: ReactNode }) {
                 {item.label}
               </Link>
             ))}
-            <button type="button" onClick={signOut} className="text-sm text-[#3d5c50]">
+            <button type="button" onClick={signOut} className="text-sm text-[#3d5a50]">
               Sign out
             </button>
           </nav>
@@ -105,43 +106,43 @@ export function AdminLogin() {
   const [password, setPassword] = useState("");
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#f3f6f4] px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-[#faf7ef] px-4">
       <form
         onSubmit={(event) => {
           event.preventDefault();
           void signIn(username, password);
         }}
-        className="w-full max-w-md rounded-2xl border border-[#c5ddd0] bg-white px-6 py-8 sm:px-8"
+        className="w-full max-w-md rounded-2xl border border-[#dccfb2] bg-white px-6 py-8 sm:px-8"
       >
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#143028]">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-[#132c26]">
           Sign in
         </h1>
-        <p className="mt-3 text-base leading-7 text-[#3d5c50]">
+        <p className="mt-3 text-base leading-7 text-[#3d5a50]">
           This desk is for operators. Citizens do not have accounts.
         </p>
         <label className="mt-6 block space-y-2">
-          <span className="text-sm font-medium text-[#3d5c50]">Username</span>
+          <span className="text-sm font-medium text-[#3d5a50]">Username</span>
           <input
             type="text"
             required
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             autoComplete="username"
-            className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
+            className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base"
           />
         </label>
         <label className="mt-4 block space-y-2">
-          <span className="text-sm font-medium text-[#3d5c50]">Password</span>
+          <span className="text-sm font-medium text-[#3d5a50]">Password</span>
           <input
             type="password"
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="current-password"
-            className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
+            className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base"
           />
         </label>
-        {error ? <p className="mt-3 text-sm text-[#8a3b12]">{error}</p> : null}
+        {error ? <p className="mt-3 text-sm text-[#7c2d12]">{error}</p> : null}
         <button
           type="submit"
           disabled={loading || !username.trim() || !password}
@@ -156,6 +157,6 @@ export function AdminLogin() {
 
 export function StatusMark({ value }: { value: string }) {
   return (
-    <span className="text-sm text-[#3d5c50]">{value.replaceAll("_", " ")}</span>
+    <span className="text-sm text-[#3d5a50]">{value.replaceAll("_", " ")}</span>
   );
 }
