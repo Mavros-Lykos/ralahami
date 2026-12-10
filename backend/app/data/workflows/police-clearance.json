@@ -4,7 +4,7 @@
   "title_si": "පොලිස් නිෂ්කාශන වාර්තාව",
   "title_ta": "பொலிஸ் நற்சான்றிதழ்",
   "category": "Legal & Migration",
-  "summary": "Apply online via Sri Lanka Police e-Services for employment, visa, or university requirements.",
+  "summary": "Sri Lanka Police clearance is a police service. The fee is not in this file. Confirm it on the police page before you pay.",
   "keywords": [
     "police",
     "clearance",
@@ -27,7 +27,7 @@
           "location": "Online — eservices.police.lk/ClearanceCertificate/home.action",
           "maps_query": "Police Headquarters Colombo Sri Lanka",
           "estimated_time": "20 mins online · 2–4 weeks processing",
-          "fee_lkr": "LKR 1,000 – 1,500",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "NIC (front & back scans)",
             "Passport bio page scan",
@@ -37,7 +37,9 @@
           "appointment_required": false,
           "appointment_url": "https://eservices.police.lk/ClearanceCertificate/home.action",
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
-          "trap_ids": []
+          "trap_ids": [],
+          "fee_status": "gap",
+          "fee_source_claims": []
         }
       ],
       "contacts": [
