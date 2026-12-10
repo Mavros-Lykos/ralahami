@@ -3,11 +3,25 @@ description: A checked journey names the wrong office, document, or fee.
 title: "[File] "
 labels: ["office-file"]
 body:
-  - type: input
+  - type: dropdown
     id: service
     attributes:
       label: Which file
-      description: For example birth-certificate, passport-application, or business-name.
+      description: Look-alike offices stay apart. Pick the file that is wrong, not the one that sounds close.
+      options:
+        - passport-application
+        - nic-application
+        - driving-license
+        - revenue-licence
+        - police-clearance
+        - birth-certificate
+        - al-certificate-attestation
+        - business-name
+        - company-registration
+        - start-a-business
+        - epf-balance
+        - etf-balance
+        - A journey that is not in this list
     validations:
       required: true
   - type: textarea
@@ -20,15 +34,21 @@ body:
     id: correction
     attributes:
       label: What it should say
+      description: If you do not know the new fee, say the old amount should be removed. Do not guess a number.
     validations:
       required: true
   - type: input
     id: source
     attributes:
       label: Official page
-      description: The gov.lk or department URL, and the date you read it.
+      description: The gov.lk or department URL, and the date you read it. A conflict needs two URLs.
+      placeholder: https://www.immigration.gov.lk/ — read on 10 Dec 2026
     validations:
       required: true
-  - type: markdown
+  - type: checkboxes
+    id: privacy
     attributes:
-      value: Do not paste an identity number, a receipt that shows a person, or a guessed fee.
+      label: Before you submit
+      options:
+        - label: This report has no identity number, receipt photo, or guessed fee.
+          required: true
