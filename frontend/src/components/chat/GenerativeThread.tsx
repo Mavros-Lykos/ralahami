@@ -1,6 +1,9 @@
 "use client";
 
 import React from "react";
+import { useI18n } from "@/lib/i18n";
+import { SpeakButton } from "@/components/SpeakButton";
+import { shortSpokenAnswer } from "@/lib/speak";
 
 function InlineBits({ text, lineKey }: { text: string; lineKey: number }) {
   const bits = text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g);
@@ -14,7 +17,7 @@ function InlineBits({ text, lineKey }: { text: string; lineKey: number }) {
         const link = bit.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (link) {
           return (
-            <a key={key} href={link[2]} target="_blank" rel="noreferrer" className="underline">
+            <a key={key} href={link[2]} target="_blank" rel="noreferrer" className="underline decoration-[#b4530a] decoration-2 underline-offset-4">
               {link[1]}
             </a>
           );
@@ -42,13 +45,18 @@ function InkText({ text }: { text: string }) {
   );
 }
 
+/** Three dots that behave like a pen being dipped, not a spinner. */
 export function DeskCompose() {
+  const { t } = useI18n();
   return (
-    <div className="inline-flex items-center gap-1 rounded-2xl rounded-tl-md bg-white px-4 py-3">
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#A8A29E]" />
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#A8A29E] [animation-delay:150ms]" />
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#A8A29E] [animation-delay:300ms]" />
-      <span className="sr-only">Ralahami is writing</span>
+    <div className="paper-reply inline-flex items-center gap-3 px-4 py-3.5">
+      <span className="flex items-center gap-1.5" aria-hidden>
+        <span className="pen-dot" />
+        <span className="pen-dot" style={{ animationDelay: "0.25s" }} />
+        <span className="pen-dot" style={{ animationDelay: "0.5s" }} />
+      </span>
+      <span className="text-sm font-medium text-[#3d5a50]">{t.desk.writing}</span>
+      <span className="sr-only">{t.desk.writing}</span>
     </div>
   );
 }
@@ -60,17 +68,23 @@ export function PaperReply({
   text: string;
   writing: boolean;
 }) {
+  const { language } = useI18n();
   return (
-    <div className="max-w-[40rem] rounded-2xl rounded-tl-md bg-white px-5 py-4 text-base leading-8 text-[#143028]">
+    <div className="paper-reply reveal w-full max-w-[40rem]">
       <InkText text={text} />
       {writing ? <span className="ink-caret" aria-hidden /> : null}
+      {!writing && text.trim() ? (
+        <div className="mt-3">
+          <SpeakButton text={shortSpokenAnswer(text)} language={language} />
+        </div>
+      ) : null}
     </div>
   );
 }
 
 export function CitizenNote({ text }: { text: string }) {
   return (
-    <div className="max-w-[75%] rounded-2xl rounded-br-md bg-[#0e4a3c] px-5 py-4 text-base leading-8 text-white">
+    <div className="citizen-note reveal max-w-[min(88%,22rem)] px-4 py-3.5 text-[1.0625rem] leading-8 text-[#f3faf6] sm:max-w-[75%] sm:px-5 sm:py-4 sm:text-base">
       {text}
     </div>
   );
