@@ -43,7 +43,7 @@ class ModelOrchestrator:
             and settings.gemini_api_key != "your_gemini_api_key_here"
         )
 
-    def get_candidate_chain(self, tier: ModelTier) -> list[str]:
+    def get_candidate_chain(self, tier: ModelTier, search: bool = False) -> list[str]:
         """Return ordered model chain [primary, ...backups], moving cooled-down models to the end."""
         if tier == ModelTier.LITE:
             raw = [settings.gemini_lite_model, *settings.gemini_lite_backups.split(",")]
@@ -59,13 +59,36 @@ class ModelOrchestrator:
             if clean and clean not in ordered:
                 ordered.append(clean)
 
-        cooling = set(self.state.active_cooldowns())
-        return [m for m in ordered if m not in cooling]
+        for fallback in ("gemini-3.5-flash-lite", "gemini-3.8-flash"):
+            if fallback not in ordered:
+                ordered.append(fallback)
 
-    def mark_rate_limited(self, model_name: str) -> None:
-        self.state.cool_model(model_name, settings.model_cooldown_seconds)
+        cooling = set(self.state.active_cooldowns())
+        kept: list[str] = []
+        for model_name in ordered:
+            if model_name in cooling:
+                continue
+            if search and f"{model_name}#search" in cooling:
+                continue
+            kept.append(model_name)
+        return kept
+
+    def mark_rate_limited(self, model_name: str, search: bool = False) -> None:
+        key = f"{model_name}#search" if search else model_name
+        self.state.cool_model(key, settings.model_cooldown_seconds)
         self.stats.fallback_switches += 1
         self.state.add_counter("fallback_switches")
+
+    def mark_unavailable(self, model_name: str) -> None:
+        """A missing model stays out of the chain longer than a short rate-limit pause."""
+        self.state.cool_model(model_name, 6 * 60 * 60)
+        self.stats.fallback_switches += 1
+        self.state.add_counter("fallback_switches")
+
+    @staticmethod
+    def _is_missing_model(exc: Exception) -> bool:
+        msg = str(exc).upper()
+        return "404" in msg or "NOT_FOUND" in msg or "NO LONGER AVAILABLE" in msg
 
     def should_skip_llm_for_catalog(self, query: str) -> bool:
         """
@@ -155,7 +178,8 @@ class ModelOrchestrator:
 
         from google import genai
 
-        candidates = self.get_candidate_chain(tier)
+        search = bool(getattr(config, "tools", None))
+        candidates = self.get_candidate_chain(tier, search=search)
         if not candidates:
             raise RuntimeError("All models are cooling")
         last_exc: Exception | None = None
@@ -175,8 +199,11 @@ class ModelOrchestrator:
                     return resp, model_name
                 except Exception as exc:
                     last_exc = exc
+                    if self._is_missing_model(exc):
+                        self.mark_unavailable(model_name)
+                        continue
                     if self._is_retryable_error(exc):
-                        self.mark_rate_limited(model_name)
+                        self.mark_rate_limited(model_name, search=search)
                         continue
                     raise
         else:
@@ -188,8 +215,11 @@ class ModelOrchestrator:
                         return resp, model_name
                     except Exception as exc:
                         last_exc = exc
+                        if self._is_missing_model(exc):
+                            self.mark_unavailable(model_name)
+                            continue
                         if self._is_retryable_error(exc):
-                            self.mark_rate_limited(model_name)
+                            self.mark_rate_limited(model_name, search=search)
                             continue
                         raise
 
