@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
 
 export type ThemeChoice = "light" | "dark" | "system";
 export type TextScale = "md" | "lg" | "xl";
@@ -81,7 +82,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
 
   return (
     <AppearanceContext.Provider value={{ theme, text, motion, setTheme, setText, setMotion }}>
-      {children}
+      <MotionConfig reducedMotion={motion === "reduce" ? "always" : "user"}>{children}</MotionConfig>
     </AppearanceContext.Provider>
   );
 }
