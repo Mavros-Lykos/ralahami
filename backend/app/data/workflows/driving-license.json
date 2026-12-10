@@ -4,15 +4,13 @@
   "title_si": "රියදුරු බලපත්‍රය සහ වෛද්‍ය සහතිකය (NTMI)",
   "title_ta": "சாரதி அனுமதிப்பத்திரம் மற்றும் மருத்துவ சான்றிதழ்",
   "category": "Transport & Licensing",
-  "summary": "Book NTMI medical clearance first, then apply/renew at Department of Motor Traffic (DMT Werahera or district office).",
+  "summary": "Book the NTMI medical, then the Department of Motor Traffic. This file is not the vehicle revenue licence. Fees are not in this file.",
   "keywords": [
-    "driving",
-    "license",
-    "licence",
+    "driving licence",
+    "driving license",
     "dmt",
     "werahera",
     "ntmi",
-    "medical",
     "රියදුරු",
     "சாரதி"
   ],
@@ -30,7 +28,7 @@
           "location": "Nugegoda HQ or nearest NTMI branch — book via appointment.ntmi.lk",
           "maps_query": "National Transport Medical Institute Nugegoda",
           "estimated_time": "1–2 hours on appointment day",
-          "fee_lkr": "~LKR 1,200 – 1,500",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "Original NIC",
             "Old Driving License (if renewing)",
@@ -40,7 +38,9 @@
           "appointment_required": true,
           "appointment_url": "https://appointment.ntmi.lk",
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
-          "trap_ids": []
+          "trap_ids": [],
+          "fee_status": "gap",
+          "fee_source_claims": []
         },
         {
           "step_number": 2,
@@ -49,7 +49,7 @@
           "location": "Werahera, Boralesgamuwa OR District DMT Office",
           "maps_query": "Department of Motor Traffic Werahera Sri Lanka",
           "estimated_time": "2–4 hours",
-          "fee_lkr": "Normal/One-day tariff at counter (~LKR 2,200 – 4,000)",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "NTMI Medical Certificate (valid within 6 months)",
             "Original NIC + photocopy",
@@ -60,7 +60,9 @@
           "appointment_required": true,
           "appointment_url": "https://www.motortraffic.gov.lk",
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
-          "trap_ids": []
+          "trap_ids": [],
+          "fee_status": "gap",
+          "fee_source_claims": []
         }
       ],
       "contacts": [
@@ -110,5 +112,10 @@
     "https://www.motortraffic.gov.lk",
     "https://appointment.ntmi.lk",
     "https://erl2.gov.lk"
+  ],
+  "not_this_if": [
+    "revenue licence",
+    "revenue license",
+    "erl"
   ]
 }
