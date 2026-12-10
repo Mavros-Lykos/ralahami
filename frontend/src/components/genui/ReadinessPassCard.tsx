@@ -32,7 +32,9 @@ export function ReadinessPassCard({ data }: { data: ReadinessPass }) {
     <GenShell toneName="ok">
       <EvidenceStamp evidence={data.evidence} note={data.evidence_note} />
       <GenTitle>{data.service_title}</GenTitle>
-      <GenBody>Go to {data.office_destination}.</GenBody>
+      <GenBody>
+        {t.cards.goTo} {data.office_destination}.
+      </GenBody>
       <p className={`mt-4 text-base leading-8 ${tone.warnInk}`}>{data.emergency_fallback}</p>
       <button
         onClick={savePassOffline}
@@ -41,7 +43,7 @@ export function ReadinessPassCard({ data }: { data: ReadinessPass }) {
         {savedOffline ? t.cards.savedPass : t.cards.savePass}
       </button>
       {data.checklist_items.length > 0 ? (
-        <SoftDetails summary="Bag list">
+        <SoftDetails summary={t.cards.bagList} open>
           <ul className={`space-y-2 text-base leading-8 ${tone.ink}`}>
             {data.checklist_items.map((item) => (
               <li key={item}>{item}</li>
