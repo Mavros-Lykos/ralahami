@@ -58,12 +58,12 @@ export default function AdminPeoplePage() {
     <div className="space-y-12">
       <header>
         <h1 className="text-3xl font-semibold tracking-[-0.02em]">People</h1>
-        <p className="mt-3 max-w-[40rem] text-lg leading-8 text-[#3d5c50]">
+        <p className="mt-3 max-w-[40rem] text-lg leading-8 text-[#3d5a50]">
           Operators who can open this desk. Citizens never get an account.
         </p>
       </header>
 
-      {error ? <p className="text-sm text-[#8a3b12]">{error}</p> : null}
+      {error ? <p className="text-sm text-[#7c2d12]">{error}</p> : null}
 
       {isOwner ? (
         <>
@@ -88,26 +88,26 @@ export default function AdminPeoplePage() {
               }}
             >
               <label className="space-y-2">
-                <span className="text-sm font-medium text-[#3d5c50]">Username</span>
+                <span className="text-sm font-medium text-[#3d5a50]">Username</span>
                 <input
                   required
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
                   autoComplete="off"
-                  className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
+                  className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base"
                 />
               </label>
               <label className="space-y-2">
-                <span className="text-sm font-medium text-[#3d5c50]">Name</span>
+                <span className="text-sm font-medium text-[#3d5a50]">Name</span>
                 <input
                   required
                   value={displayName}
                   onChange={(event) => setDisplayName(event.target.value)}
-                  className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
+                  className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base"
                 />
               </label>
               <label className="space-y-2">
-                <span className="text-sm font-medium text-[#3d5c50]">Password</span>
+                <span className="text-sm font-medium text-[#3d5a50]">Password</span>
                 <input
                   required
                   type="password"
@@ -115,15 +115,15 @@ export default function AdminPeoplePage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   autoComplete="new-password"
-                  className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
+                  className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base"
                 />
               </label>
               <label className="space-y-2">
-                <span className="text-sm font-medium text-[#3d5c50]">Role</span>
+                <span className="text-sm font-medium text-[#3d5a50]">Role</span>
                 <select
                   value={role}
                   onChange={(event) => setRole(event.target.value as "owner" | "moderator")}
-                  className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
+                  className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base"
                 >
                   <option value="moderator">Moderator</option>
                   <option value="owner">Owner</option>
@@ -143,16 +143,16 @@ export default function AdminPeoplePage() {
 
           <section>
             <h2 className="text-2xl font-semibold">On this desk</h2>
-            <ul className="mt-6 divide-y divide-[#c5ddd0] border-t border-[#c5ddd0]">
+            <ul className="mt-6 divide-y divide-[#dccfb2] border-t border-[#dccfb2]">
               {people.length === 0 ? (
-                <li className="py-6 text-base text-[#3d5c50]">No operators yet.</li>
+                <li className="py-6 text-base text-[#3d5a50]">No operators yet.</li>
               ) : (
                 people.map((person) => (
                   <li key={person.operator_id} className="space-y-3 py-5">
                     <div className="flex flex-wrap items-baseline justify-between gap-3">
                       <div>
                         <p className="text-lg font-semibold">{person.display_name}</p>
-                        <p className="mt-1 text-sm text-[#3d5c50]">
+                        <p className="mt-1 text-sm text-[#3d5a50]">
                           {person.username} · {person.role}
                           {person.active ? "" : " · paused"}
                         </p>
@@ -171,13 +171,13 @@ export default function AdminPeoplePage() {
                           {person.active ? "Pause" : "Restore"}
                         </button>
                       ) : (
-                        <p className="text-sm text-[#3d5c50]">You</p>
+                        <p className="text-sm text-[#3d5a50]">You</p>
                       )}
                     </div>
                     {person.operator_id !== operator?.operator_id ? (
                       <div className="flex flex-wrap items-end gap-3">
                         <label className="space-y-1">
-                          <span className="text-sm text-[#3d5c50]">New password</span>
+                          <span className="text-sm text-[#3d5a50]">New password</span>
                           <input
                             type="password"
                             minLength={10}
@@ -187,7 +187,7 @@ export default function AdminPeoplePage() {
                               setResetPassword(event.target.value);
                             }}
                             autoComplete="new-password"
-                            className="rounded-xl border border-[#c5ddd0] bg-white px-3 py-2 text-sm"
+                            className="rounded-xl border border-[#dccfb2] bg-white px-3 py-2 text-sm"
                           />
                         </label>
                         <button
@@ -213,7 +213,7 @@ export default function AdminPeoplePage() {
           </section>
         </>
       ) : (
-        <p className="text-base text-[#3d5c50]">Only an owner can add or pause people.</p>
+        <p className="text-base text-[#3d5a50]">Only an owner can add or pause people.</p>
       )}
 
       <section>
@@ -231,18 +231,18 @@ export default function AdminPeoplePage() {
           }}
         >
           <label className="space-y-2">
-            <span className="text-sm font-medium text-[#3d5c50]">Current password</span>
+            <span className="text-sm font-medium text-[#3d5a50]">Current password</span>
             <input
               required
               type="password"
               value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
               autoComplete="current-password"
-              className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
+              className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base"
             />
           </label>
           <label className="space-y-2">
-            <span className="text-sm font-medium text-[#3d5c50]">New password</span>
+            <span className="text-sm font-medium text-[#3d5a50]">New password</span>
             <input
               required
               type="password"
@@ -250,7 +250,7 @@ export default function AdminPeoplePage() {
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
               autoComplete="new-password"
-              className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base"
+              className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base"
             />
           </label>
           <button
