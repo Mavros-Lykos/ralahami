@@ -57,9 +57,14 @@ export default function AdminFileDetailPage() {
     setSavedAt("");
     try {
       const updated = await patchWorkflowSummary(serviceId, summary);
-      setFile(updated);
-      setSummary(updated.summary);
-      setSavedAt(`Saved. Last checked ${updated.last_verified}.`);
+      setFile(updated.workflow);
+      setSummary(updated.workflow.summary);
+      const closed = updated.closed_reports ?? 0;
+      setSavedAt(
+        closed > 0
+          ? `Saved. Last checked ${updated.workflow.last_verified}. ${closed} related change ${closed === 1 ? "note" : "notes"} marked fixed.`
+          : `Saved. Last checked ${updated.workflow.last_verified}.`
+      );
       await refresh();
     } catch (err) {
       if (err instanceof AdminAuthError) {
@@ -104,12 +109,12 @@ export default function AdminFileDetailPage() {
   };
 
   if (loading) {
-    return <p className="text-base text-[#3d5c50]">Opening file…</p>;
+    return <p className="text-base text-[#3d5a50]">Opening file…</p>;
   }
   if (!file) {
     return (
       <div>
-        <p className="text-base text-[#8a3b12]">{error || "File not found."}</p>
+        <p className="text-base text-[#7c2d12]">{error || "File not found."}</p>
         <Link href="/admin/files" className="mt-4 inline-block text-sm underline underline-offset-4">
           Back to files
         </Link>
@@ -120,26 +125,26 @@ export default function AdminFileDetailPage() {
   return (
     <div className="space-y-10">
       <header>
-        <Link href="/admin/files" className="text-sm text-[#3d5c50] underline underline-offset-4">
+        <Link href="/admin/files" className="text-sm text-[#3d5a50] underline underline-offset-4">
           Files
         </Link>
         <h1 className="mt-4 text-3xl font-semibold tracking-[-0.02em]">{file.title}</h1>
-        <p className="mt-2 text-base text-[#3d5c50]">
+        <p className="mt-2 text-base text-[#3d5a50]">
           {file.category} · last checked {file.last_verified}
         </p>
       </header>
 
-      {error ? <p className="text-sm text-[#8a3b12]">{error}</p> : null}
+      {error ? <p className="text-sm text-[#7c2d12]">{error}</p> : null}
       {savedAt ? <p className="text-sm text-[#14532d]">{savedAt}</p> : null}
 
       <section className="max-w-[46rem] space-y-3">
         <label className="block space-y-2">
-          <span className="text-sm font-medium text-[#3d5c50]">Summary citizens see first</span>
+          <span className="text-sm font-medium text-[#3d5a50]">Summary citizens see first</span>
           <textarea
             rows={6}
             value={summary}
             onChange={(event) => setSummary(event.target.value)}
-            className="w-full rounded-xl border border-[#c5ddd0] bg-white px-4 py-3 text-base leading-7"
+            className="w-full rounded-xl border border-[#dccfb2] bg-white px-4 py-3 text-base leading-7"
           />
         </label>
         <button
@@ -158,7 +163,7 @@ export default function AdminFileDetailPage() {
           {file.branches.map((branch) => (
             <article key={branch.branch_id}>
               <h3 className="text-lg font-semibold">{branch.label}</h3>
-              <p className="mt-2 text-base leading-7 text-[#3d5c50]">{branch.description}</p>
+              <p className="mt-2 text-base leading-7 text-[#3d5a50]">{branch.description}</p>
               <ol className="mt-4 space-y-2 text-base leading-7">
                 {branch.steps.map((step) => (
                   <li key={step.step_number}>
@@ -175,7 +180,7 @@ export default function AdminFileDetailPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-semibold">Official sources</h2>
-            <p className="mt-2 text-base text-[#3d5c50]">
+            <p className="mt-2 text-base text-[#3d5a50]">
               Compare the file against the live pages before you publish a change.
             </p>
           </div>
@@ -183,7 +188,7 @@ export default function AdminFileDetailPage() {
             type="button"
             onClick={() => void audit()}
             disabled={auditing}
-            className="rounded-xl border border-[#c5ddd0] bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+            className="rounded-xl border border-[#dccfb2] bg-white px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
           >
             {auditing ? "Reading pages…" : "Check against .gov.lk"}
           </button>
@@ -203,14 +208,14 @@ export default function AdminFileDetailPage() {
           ))}
         </ul>
         {audits.length > 0 ? (
-          <ul className="mt-6 space-y-4 border-t border-[#c5ddd0] pt-6">
+          <ul className="mt-6 space-y-4 border-t border-[#dccfb2] pt-6">
             {audits.map((item) => (
               <li key={item.url} className="space-y-2">
                 <p className="text-sm font-medium">{item.status.replaceAll("_", " ")}</p>
-                <p className="break-all text-sm text-[#3d5c50]">{item.url}</p>
-                {item.error ? <p className="text-sm text-[#8a3b12]">{item.error}</p> : null}
+                <p className="break-all text-sm text-[#3d5a50]">{item.url}</p>
+                {item.error ? <p className="text-sm text-[#7c2d12]">{item.error}</p> : null}
                 {item.change_summary ? (
-                  <p className="text-base leading-7 text-[#143028]">{item.change_summary}</p>
+                  <p className="text-base leading-7 text-[#132c26]">{item.change_summary}</p>
                 ) : null}
               </li>
             ))}
