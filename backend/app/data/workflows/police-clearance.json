@@ -6,12 +6,29 @@
   "category": "Legal & Migration",
   "summary": "Sri Lanka Police clearance is a police service. The fee is not in this file. Confirm it on the police page before you pay.",
   "keywords": [
-    "police",
-    "clearance",
-    "criminal",
-    "background",
+    "police clearance",
+    "criminal record",
+    "background check",
+    "background verification",
+    "criminal background",
     "පොලිස්",
     "பொலிஸ்"
+  ],
+  "needs_any": [
+    "clearance",
+    "criminal record",
+    "background check",
+    "background verification",
+    "criminal background",
+    "නිෂ්කාශන",
+    "සහතික",
+    "நற்சான்றிதழ்",
+    "நற்சான்று",
+    "சான்றிதழ்"
+  ],
+  "not_this_if": [
+    "tax clearance",
+    "tax"
   ],
   "triage_question": null,
   "branches": [
