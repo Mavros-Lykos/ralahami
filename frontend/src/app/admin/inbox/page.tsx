@@ -17,7 +17,19 @@ const FLAG_STATUSES = [
   "resolved_fixed",
 ] as const;
 
-const REPORT_STATUSES = ["open", "under_review", "updated", "dismissed"] as const;
+const REPORT_STATUSES = ["open", "under_review", "fixed", "dismissed"] as const;
+
+const REPORT_STATUS_LABEL: Record<(typeof REPORT_STATUSES)[number], string> = {
+  open: "Open",
+  under_review: "Under review",
+  fixed: "Fixed",
+  dismissed: "Dismissed",
+};
+
+function reportSelectValue(status: string) {
+  if (status === "updated" || status === "resolved") return "fixed";
+  return status;
+}
 
 export default function AdminInboxPage() {
   const { overview, refresh, signOut } = useAdminSession();
@@ -58,33 +70,33 @@ export default function AdminInboxPage() {
     <div className="space-y-10">
       <header>
         <h1 className="text-3xl font-semibold tracking-[-0.02em]">Inbox</h1>
-        <p className="mt-3 max-w-[40rem] text-lg leading-8 text-[#3d5c50]">
+        <p className="mt-3 max-w-[40rem] text-lg leading-8 text-[#3d5a50]">
           Citizen flags and change notes. Promote a trap only after you have checked the office file.
         </p>
         <div className="mt-6 flex flex-wrap gap-5 text-base font-semibold">
           <button
             type="button"
             onClick={() => setTab("flags")}
-            className={tab === "flags" ? "text-[#0e4a3c] underline underline-offset-4" : "text-[#3d5c50]"}
+            className={tab === "flags" ? "text-[#0e4a3c] underline underline-offset-4" : "text-[#3d5a50]"}
           >
             Flags ({openFlags.length} open)
           </button>
           <button
             type="button"
             onClick={() => setTab("reports")}
-            className={tab === "reports" ? "text-[#0e4a3c] underline underline-offset-4" : "text-[#3d5c50]"}
+            className={tab === "reports" ? "text-[#0e4a3c] underline underline-offset-4" : "text-[#3d5a50]"}
           >
             Change notes ({overview.reports.open} open)
           </button>
         </div>
       </header>
 
-      {error ? <p className="text-sm text-[#8a3b12]">{error}</p> : null}
+      {error ? <p className="text-sm text-[#7c2d12]">{error}</p> : null}
 
       {tab === "flags" ? (
-        <ul className="divide-y divide-[#c5ddd0] border-t border-[#c5ddd0]">
+        <ul className="divide-y divide-[#dccfb2] border-t border-[#dccfb2]">
           {flags.length === 0 ? (
-            <li className="py-8 text-base text-[#3d5c50]">No flags yet.</li>
+            <li className="py-8 text-base text-[#3d5a50]">No flags yet.</li>
           ) : (
             flags.map((flag) => (
               <li key={flag.flag_id} className="space-y-4 py-8">
@@ -92,13 +104,13 @@ export default function AdminInboxPage() {
                   <h2 className="text-xl font-semibold">{flag.target_value}</h2>
                   <StatusMark value={flag.status} />
                 </div>
-                <p className="text-sm text-[#3d5c50]">
+                <p className="text-sm text-[#3d5a50]">
                   {flag.department} · {flag.issue_type.replaceAll("_", " ")} · {flag.upvotes}{" "}
                   {flag.upvotes === 1 ? "mark" : "marks"}
                 </p>
-                <p className="max-w-[46rem] text-base leading-8 text-[#143028]">{flag.description}</p>
+                <p className="max-w-[46rem] text-base leading-8 text-[#132c26]">{flag.description}</p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <label className="text-sm text-[#3d5c50]">
+                  <label className="text-sm text-[#3d5a50]">
                     Status
                     <select
                       value={flag.status}
@@ -108,7 +120,7 @@ export default function AdminInboxPage() {
                           patchFlagStatus(flag.flag_id, event.target.value).then(() => undefined)
                         )
                       }
-                      className="ml-2 rounded-lg border border-[#c5ddd0] bg-white px-2 py-1.5"
+                      className="ml-2 rounded-lg border border-[#dccfb2] bg-white px-2 py-1.5"
                     >
                       {FLAG_STATUSES.map((status) => (
                         <option key={status} value={status}>
@@ -125,11 +137,11 @@ export default function AdminInboxPage() {
                         onClick={() =>
                           void run(flag.flag_id, () => deleteFlag(flag.flag_id).then(() => undefined))
                         }
-                        className="text-sm font-semibold text-[#8a3b12] underline underline-offset-4"
+                        className="text-sm font-semibold text-[#7c2d12] underline underline-offset-4"
                       >
                         Confirm delete
                       </button>
-                      <button type="button" onClick={() => setPendingDelete("")} className="text-sm text-[#3d5c50]">
+                      <button type="button" onClick={() => setPendingDelete("")} className="text-sm text-[#3d5a50]">
                         Cancel
                       </button>
                     </>
@@ -137,7 +149,7 @@ export default function AdminInboxPage() {
                     <button
                       type="button"
                       onClick={() => setPendingDelete(flag.flag_id)}
-                      className="text-sm text-[#3d5c50] underline underline-offset-4"
+                      className="text-sm text-[#3d5a50] underline underline-offset-4"
                     >
                       Delete
                     </button>
@@ -148,9 +160,9 @@ export default function AdminInboxPage() {
           )}
         </ul>
       ) : (
-        <ul className="divide-y divide-[#c5ddd0] border-t border-[#c5ddd0]">
+        <ul className="divide-y divide-[#dccfb2] border-t border-[#dccfb2]">
           {reports.length === 0 ? (
-            <li className="py-8 text-base text-[#3d5c50]">No change notes yet.</li>
+            <li className="py-8 text-base text-[#3d5a50]">No change notes yet.</li>
           ) : (
             reports.map((report) => (
               <li key={report.report_id} className="space-y-4 py-8">
@@ -158,31 +170,37 @@ export default function AdminInboxPage() {
                   <h2 className="text-xl font-semibold">{report.topic_title}</h2>
                   <StatusMark value={report.status} />
                 </div>
-                <p className="text-sm text-[#3d5c50]">
-                  {report.report_type.replaceAll("_", " ")} · {report.upvotes}{" "}
-                  {report.upvotes === 1 ? "agree" : "agrees"}
+                <p className="text-sm text-[#3d5a50]">
+                  {report.service_id.replaceAll("-", " ")} · {report.report_type.replaceAll("_", " ")} ·{" "}
+                  {report.upvotes} {report.upvotes === 1 ? "agree" : "agrees"}
                 </p>
-                <p className="max-w-[46rem] text-base leading-8 text-[#143028]">{report.details}</p>
+                <p className="max-w-[46rem] text-base leading-8 text-[#132c26]">{report.details}</p>
                 {report.suggested_change ? (
                   <p className="max-w-[46rem] text-base leading-8 text-[#14532d]">
                     Suggested: {report.suggested_change}
                   </p>
                 ) : null}
-                <label className="block text-sm text-[#3d5c50]">
+                {report.resolution_note ? (
+                  <p className="max-w-[46rem] text-base leading-8 text-[#14532d]">{report.resolution_note}</p>
+                ) : null}
+                <p className="text-sm text-[#3d5a50]">
+                  Open → Under review → Fixed. Saving the matching office file marks open notes fixed.
+                </p>
+                <label className="block text-sm text-[#3d5a50]">
                   Status
                   <select
-                    value={report.status}
+                    value={reportSelectValue(report.status)}
                     disabled={busyId === report.report_id}
                     onChange={(event) =>
                       void run(report.report_id, () =>
                         patchReportStatus(report.report_id, event.target.value).then(() => undefined)
                       )
                     }
-                    className="ml-2 rounded-lg border border-[#c5ddd0] bg-white px-2 py-1.5"
+                    className="ml-2 rounded-lg border border-[#dccfb2] bg-white px-2 py-1.5"
                   >
                     {REPORT_STATUSES.map((status) => (
                       <option key={status} value={status}>
-                        {status.replaceAll("_", " ")}
+                        {REPORT_STATUS_LABEL[status]}
                       </option>
                     ))}
                   </select>
