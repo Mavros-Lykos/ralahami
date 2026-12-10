@@ -23,13 +23,18 @@ def official_hosts() -> set[str]:
     return hosts
 
 
+def _bare_host(host: str) -> str:
+    return host[4:] if host.startswith("www.") else host
+
+
 def host_is_allowed(url: str) -> bool:
     host = (urlparse(url).hostname or "").lower()
     if not host:
         return False
     if host == "gov.lk" or host.endswith(".gov.lk"):
         return True
-    return host in official_hosts()
+    bare = _bare_host(host)
+    return any(_bare_host(item) == bare for item in official_hosts())
 
 
 async def fetch_official(url: str, timeout: float = 10.0) -> dict:
@@ -66,6 +71,7 @@ async def fetch_official(url: str, timeout: float = 10.0) -> dict:
                 continue
             title = ""
             text = ""
+            links: list[dict] = []
             if "html" in response.headers.get("content-type", "") or response.text:
                 from bs4 import BeautifulSoup
 
@@ -74,6 +80,15 @@ async def fetch_official(url: str, timeout: float = 10.0) -> dict:
                     tag.decompose()
                 title = soup.title.string.strip() if soup.title and soup.title.string else current
                 text = " ".join(soup.get_text(separator=" ").split())[:6000]
+                for anchor in soup.find_all("a", href=True):
+                    href = urljoin(str(response.url) or current, anchor["href"])
+                    if host_is_allowed(href):
+                        links.append(
+                            {
+                                "label": " ".join(anchor.get_text(" ", strip=True).split())[:120],
+                                "url": href,
+                            }
+                        )
             status = "ok" if response.status_code < 400 else "degraded"
             return {
                 "status": status,
@@ -81,5 +96,7 @@ async def fetch_official(url: str, timeout: float = 10.0) -> dict:
                 "http_code": response.status_code,
                 "text": text,
                 "title": title,
+                "links": links,
+                "content_type": response.headers.get("content-type", ""),
             }
     return {"status": "rejected", "final_url": current, "http_code": None, "text": "", "title": ""}
