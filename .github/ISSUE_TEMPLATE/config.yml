@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/Mavros-Lykos/ralahami/security/advisories/new
+    about: Report a private-data leak, an auth bypass, or a leaked key. Do not open a public issue.
