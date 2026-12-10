@@ -83,6 +83,14 @@ class GovServiceProcess(BaseModel):
     category: str
     summary: str
     keywords: list[str]
+    needs_any: list[str] = Field(
+        default_factory=list,
+        description="If set, the question must contain at least one of these phrases before this file can match.",
+    )
+    needs_also_any: list[str] = Field(
+        default_factory=list,
+        description="If set, the question must also contain at least one of these phrases before this file can match.",
+    )
     not_this_if: list[str] = Field(
         default_factory=list,
         description="If the question contains one of these phrases, this file is the wrong office.",
