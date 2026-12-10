@@ -106,10 +106,38 @@ body {
   }
 }
 
-.desk-viewport {
-  height: 100dvh;
-  max-height: 100dvh;
+html.desk-scroll-lock,
+html.desk-scroll-lock body {
+  height: 100%;
+  max-height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.desk-viewport {
+  position: fixed;
+  top: var(--desk-top, 0px);
+  right: 0;
+  left: 0;
+  height: var(--desk-height, 100dvh);
+  max-height: var(--desk-height, 100dvh);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.desk-thread {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.desk-thread .genui-card,
+.desk-thread .genui-stack > * {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
 }
 
 .desk-composer {
