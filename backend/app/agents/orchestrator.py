@@ -1,6 +1,7 @@
 """Slim Ralahami chat orchestrator delegating to focused services & GenUI mappers."""
 
 import asyncio
+import re
 from typing import AsyncGenerator
 
 from app.agents.tools import (
@@ -9,24 +10,22 @@ from app.agents.tools import (
 )
 from app.data.processes import PROCESS_CATALOG, find_matching_process
 from app.schemas.civic import LanguageCode
-from app.schemas.genui import EvidenceLevel, RalahamiState, ValidatedGuidanceBannerPayload
+from app.schemas.genui import EvidenceLevel, RalahamiState
 from app.services.guardrails import screen_user_input
 from app.services.language import build_catalog_fallback_intro, detect_language
+from app.services.miss_log import record_catalog_miss
 from app.services.model_orchestrator import model_orchestrator
 from app.services.open_world_service import (
     build_offline_open_world_scaffold,
     dynamic_plan_to_genui_widgets,
     synthesize_open_world_workload,
 )
-from app.services.session_store import store
 from app.services.sse import format_sse
 from app.services.vision_service import analyze_receipt_image
 
 
 async def _stream_words(text: str) -> AsyncGenerator[str, None]:
-    for word in text.split(" "):
-        yield format_sse("text_delta", {"delta": word + " "})
-        await asyncio.sleep(0.015)
+    yield format_sse("text_delta", {"delta": text if text.endswith(" ") else text + " "})
 
 
 def _resolve_process(query: str, service_id: str | None):
@@ -37,8 +36,26 @@ def _resolve_process(query: str, service_id: str | None):
     return matched
 
 
-async def _emit_unknown(lang: LanguageCode, query: str, reason: str) -> AsyncGenerator[str, None]:
+_PERSONAL_STATUS = re.compile(
+    r"\b(did you submit|have you submitted|my application status|track my (?:nic|passport|application))\b",
+    re.IGNORECASE,
+)
+
+
+async def _emit_unknown(
+    lang: LanguageCode,
+    query: str,
+    reason: str,
+    miss_reason: str | None = "catalog_miss",
+) -> AsyncGenerator[str, None]:
+    if miss_reason:
+        record_catalog_miss(query, reason=miss_reason)
     reply, widgets = build_offline_open_world_scaffold(query, lang)
+    if _PERSONAL_STATUS.search(query or ""):
+        reply = (
+            "This desk did not submit a form and cannot see an application status. "
+            "Use the department's own tracking page if it publishes one."
+        )
     yield format_sse("thinking_step", {"step": reason, "status": "done"})
     yield format_sse(
         "persona_state",
@@ -66,19 +83,19 @@ async def stream_ralahami_chat(
         "persona_state",
         {
             "state": RalahamiState.THINKING.value,
-            "caption": "Ralahami is adjusting his glasses and checking the files...",
+            "caption": "Glasses on — opening the checked file, not guessing from memory...",
         },
     )
     await asyncio.sleep(0.05)
 
     guard = screen_user_input(message, mask_pii_for_logs=True)
     if guard.injection_blocked:
-        yield format_sse("persona_state", {"state": RalahamiState.ALERT.value, "caption": "Hold on — unusual request blocked."})
+        yield format_sse("persona_state", {"state": RalahamiState.ALERT.value, "caption": "Pen down — that one is outside this desk."})
         yield format_sse("guardrail_notice", {"message": guard.notice, "blocked": True})
         yield format_sse(
             "text_delta",
             {
-                "delta": "Easy there, friend — I only help with real Sri Lankan government services and citizen paperwork. Tell me any office, permit, tax, land, or certificate workload you need sorted out."
+                "delta": "Easy, friend — this desk only sorts real Sri Lankan government services and citizen paperwork. Name the office, permit, tax, land, or certificate. Plain tea is free; made-up fees are not."
             },
         )
         yield format_sse("done", {"final_state": RalahamiState.IDLE.value})
@@ -103,21 +120,6 @@ async def stream_ralahami_chat(
         widgets = build_genui_widgets_for_process(
             proc, branch_id=branch_id, user_query=guard.sanitized_text, lang=lang
         )
-        validated_list = store.list_validated_responses(service_id=proc.service_id)
-        if validated_list:
-            top_val = validated_list[0]
-            widgets.append(
-                ValidatedGuidanceBannerPayload(
-                    guidance_id=top_val.guidance_id,
-                    service_id=top_val.service_id,
-                    topic_title=top_val.topic_title,
-                    response_summary=top_val.response_summary,
-                    helpful_count=top_val.helpful_count,
-                    needs_update_count=top_val.needs_update_count,
-                    last_validated_at=top_val.last_validated_at,
-                    citizen_tips=top_val.citizen_tips,
-                ).model_dump(),
-            )
         has_traps = any(w.get("widget_type") == "trap_alert" for w in widgets)
         final_state = RalahamiState.ALERT.value if has_traps else RalahamiState.READY.value
 
@@ -126,22 +128,26 @@ async def stream_ralahami_chat(
             {
                 "state": final_state,
                 "caption": (
-                    "Hold on! I spotted a real-world trap on this process — read the alert card!"
+                    "Hold the bus — a real trap is on this file. Read the alert before the fare."
                     if has_traps
-                    else "All sorted! Your journey plan and checklist are ready."
+                    else "Papers in order. Bag list and counter card are ready — show the screen, not a rumour."
                 ),
             },
         )
 
+        shown_title = proc.title
+        if lang == LanguageCode.SI and proc.title_si:
+            shown_title = proc.title_si
+        elif lang == LanguageCode.TA and proc.title_ta:
+            shown_title = proc.title_ta
         reply_text = build_catalog_fallback_intro(
-            guard.sanitized_text, lang, proc_title=proc.title, has_traps=has_traps
+            guard.sanitized_text, lang, proc_title=shown_title, has_traps=has_traps
         )
         async for chunk in _stream_words(reply_text):
             yield chunk
 
         for widget in widgets:
             yield format_sse("genui_widget", widget)
-            await asyncio.sleep(0.03)
 
         for src in proc.source_urls:
             yield format_sse("citation", {"title": src, "url": src})
@@ -149,68 +155,82 @@ async def stream_ralahami_chat(
         return
 
     if not model_orchestrator.is_configured():
-        async for event in _emit_unknown(lang, guard.sanitized_text, "No API key. Showing the unknown card."):
+        async for event in _emit_unknown(
+            lang,
+            guard.sanitized_text,
+            "No API key. Showing the unknown card. No fee is guessed.",
+            miss_reason="no_api_key",
+        ):
             yield event
         return
 
     yield format_sse(
         "thinking_step",
-        {"step": "No checked file. Searching official pages once.", "status": "running"},
+        {
+            "step": "No checked file. Searching official pages once. A fee is only stated if the official page prints it.",
+            "status": "running",
+        },
     )
     try:
-        plan, citations = await asyncio.wait_for(
+        plan, citations, grounded_text = await asyncio.wait_for(
             synthesize_open_world_workload(guard.sanitized_text, lang),
             timeout=25,
         )
     except asyncio.TimeoutError:
-        async for event in _emit_unknown(lang, guard.sanitized_text, "Search timed out. The unknown card does not guess a fee."):
+        async for event in _emit_unknown(
+            lang,
+            guard.sanitized_text,
+            "Search timed out. The unknown card does not guess a fee.",
+            miss_reason="search_timeout",
+        ):
             yield event
         return
     except Exception:
-        async for event in _emit_unknown(lang, guard.sanitized_text, "The model returned nothing."):
+        async for event in _emit_unknown(
+            lang,
+            guard.sanitized_text,
+            "The model returned nothing. No fee is guessed.",
+            miss_reason="model_empty",
+        ):
             yield event
         return
 
-    open_validated = store.list_validated_responses(query=guard.sanitized_text)
+    # Catalog did not cover this question — keep a redacted miss so the next file can be written.
+    record_catalog_miss(guard.sanitized_text, reason="open_world" if plan else "open_world_empty")
 
     if plan:
         yield format_sse("thinking_step", {"step": f"Synthesized grounded GenUI plan for: {plan.service_title}", "status": "done"})
         evidence = EvidenceLevel.SEARCH_GROUNDED if citations else EvidenceLevel.UNKNOWN
-        widgets = dynamic_plan_to_genui_widgets(plan, evidence)
-        if open_validated:
-            top_val = open_validated[0]
-            widgets.append(
-                ValidatedGuidanceBannerPayload(
-                    guidance_id=top_val.guidance_id,
-                    service_id=top_val.service_id,
-                    topic_title=top_val.topic_title,
-                    response_summary=top_val.response_summary,
-                    helpful_count=top_val.helpful_count,
-                    needs_update_count=top_val.needs_update_count,
-                    last_validated_at=top_val.last_validated_at,
-                    citizen_tips=top_val.citizen_tips,
-                ).model_dump(),
-            )
-        final_state = RalahamiState.ALERT.value if plan.traps else RalahamiState.READY.value
+        widgets = dynamic_plan_to_genui_widgets(
+            plan,
+            evidence,
+            grounded_text=grounded_text,
+            citations=citations,
+        )
+        final_state = RalahamiState.READY.value
 
         yield format_sse(
             "persona_state",
             {
                 "state": final_state,
-                "caption": f"Researched .gov.lk for {plan.service_title} — your interactive plan is ready!",
+                "caption": f"No checked file for this one — I read the official pages for {plan.service_title}. Confirm fees on the page.",
             },
         )
         async for chunk in _stream_words(plan.ralahami_intro):
             yield chunk
         for widget in widgets:
             yield format_sse("genui_widget", widget)
-            await asyncio.sleep(0.03)
         for cit in citations:
             yield format_sse("citation", cit)
         yield format_sse("done", {"final_state": final_state})
         return
 
-    async for event in _emit_unknown(lang, guard.sanitized_text, "The model returned nothing."):
+    async for event in _emit_unknown(
+        lang,
+        guard.sanitized_text,
+        "The model returned nothing. No fee is guessed.",
+        miss_reason=None,
+    ):
         yield event
 
 
