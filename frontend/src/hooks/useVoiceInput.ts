@@ -8,6 +8,7 @@ interface UseVoiceInputOptions {
   onStartListening: () => void;
   onTranscript: (text: string) => void;
   onStopListening: () => void;
+  onUnavailable?: () => void;
 }
 
 export function useVoiceInput({
@@ -15,6 +16,7 @@ export function useVoiceInput({
   onStartListening,
   onTranscript,
   onStopListening,
+  onUnavailable,
 }: UseVoiceInputOptions) {
   const [isListening, setIsListening] = useState(false);
 
@@ -24,7 +26,7 @@ export function useVoiceInput({
       (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      alert("Voice input requires Chrome or Edge browser support.");
+      onUnavailable?.();
       return;
     }
 
