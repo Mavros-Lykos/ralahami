@@ -3,6 +3,7 @@
 import React from "react";
 import { GenUIWidgetSchema } from "@/lib/genui-schemas";
 import { EvidenceStamp } from "./EvidenceStamp";
+import { useI18n } from "@/lib/i18n";
 import { GenBody, GenMeta, GenShell, GenTitle, PlacePicture, SoftDetails, tone } from "./GenShell";
 
 type TimeAndReviewsData = Extract<
@@ -11,11 +12,16 @@ type TimeAndReviewsData = Extract<
 >;
 
 export function TimeAndReviewsCard({ data }: { data: TimeAndReviewsData }) {
+  const { t } = useI18n();
   return (
     <GenShell>
       <EvidenceStamp evidence={data.evidence} note={data.evidence_note} />
-      <GenTitle>Door to door: {data.total_door_to_door}</GenTitle>
-      <GenBody>Best arrival: {data.recommended_arrival}</GenBody>
+      <GenTitle>
+        {t.cards.doorToDoor}: {data.total_door_to_door}
+      </GenTitle>
+      <GenBody>
+        {t.cards.bestArrival}: {data.recommended_arrival}
+      </GenBody>
 
       <ol className="mt-6 space-y-4">
         {data.time_blocks.map((block, idx) => (
@@ -31,13 +37,13 @@ export function TimeAndReviewsCard({ data }: { data: TimeAndReviewsData }) {
       </ol>
 
       {data.reviews.length > 0 ? (
-        <SoftDetails summary="What people say at the gate">
+        <SoftDetails summary={t.cards.whatPeopleSay}>
           {data.reviews.map((rev, idx) => (
             <div key={idx} className="space-y-3">
               <p className={`text-lg font-semibold ${tone.ink}`}>{rev.place_name}</p>
               <PlacePicture query={rev.place_name} label={rev.place_name} />
               <GenMeta>
-                Typical wait {rev.typical_wait}. Best window {rev.best_time_to_go}.
+                {t.cards.typicalWait} {rev.typical_wait}. {t.cards.bestWindow} {rev.best_time_to_go}.
               </GenMeta>
               <ul className={`space-y-2 text-base leading-8 ${tone.mute}`}>
                 {rev.review_takeaways.map((note, nIdx) => (
@@ -50,7 +56,7 @@ export function TimeAndReviewsCard({ data }: { data: TimeAndReviewsData }) {
                 rel="noreferrer"
                 className={`inline-block text-base font-semibold underline underline-offset-4 ${tone.ink}`}
               >
-                Open live reviews
+                {t.cards.openReviews}
               </a>
             </div>
           ))}
