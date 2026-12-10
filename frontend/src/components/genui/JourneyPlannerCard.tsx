@@ -74,7 +74,7 @@ export function JourneyPlannerCard({ data }: { data: JourneyPlannerData }) {
       </GenMeta>
       <GenTitle>{data.branch_label}</GenTitle>
       <GenBody>
-        {data.total_estimated_time}. {data.estimated_cost}.
+        {data.total_estimated_time.replace(/\.$/, "")}. {data.estimated_cost.replace(/\.$/, "")}.
       </GenBody>
 
       <div className="mt-5 flex flex-wrap gap-4 text-base">
@@ -88,10 +88,10 @@ export function JourneyPlannerCard({ data }: { data: JourneyPlannerData }) {
           rel="noreferrer"
           className={`rounded-xl ${tone.accent} px-4 py-2.5 font-semibold`}
         >
-          Share checklist
+          {t.cards.shareChecklist}
         </a>
         <p className={tone.mute}>
-          Bag ready: {doneCount} / {allDocKeys.length}
+          {t.cards.bagReady}: {doneCount} / {allDocKeys.length}
         </p>
       </div>
 
@@ -99,7 +99,7 @@ export function JourneyPlannerCard({ data }: { data: JourneyPlannerData }) {
         {data.steps.map((step) => {
           const open = openStep === step.step_number;
           return (
-            <div key={step.step_number} className={`rounded-xl border ${tone.line} bg-[#f7faf8]`}>
+            <div key={step.step_number} className={`rounded-xl border ${tone.line} bg-[#fffdf7]`}>
               <button
                 type="button"
                 onClick={() => setOpenStep(open ? -1 : step.step_number)}
@@ -117,17 +117,17 @@ export function JourneyPlannerCard({ data }: { data: JourneyPlannerData }) {
               </button>
 
               {open ? (
-                <div className="space-y-5 border-t border-[#c5ddd0] px-4 pb-5 pt-5 sm:px-5">
+                <div className="space-y-5 border-t border-[#dccfb2] px-4 pb-5 pt-5 sm:px-5">
                   {step.maps_query ? (
                     <PlacePicture query={step.maps_query} label={step.location} />
                   ) : null}
                   <p className={`text-base leading-8 ${tone.ink}`}>{step.instructions}</p>
                   <p className={`text-base leading-8 ${tone.mute}`}>
-                    {step.working_hours}. Fee: {step.fee_lkr}.
-                    {step.appointment_required ? " Appointment needed." : ""}
+                    {step.working_hours}. {t.cards.fee}: {step.fee_lkr}.
+                    {step.appointment_required ? ` ${t.cards.appointmentNeeded}` : ""}
                   </p>
 
-                  <SoftDetails summary="Documents for this step" open>
+                  <SoftDetails summary={t.cards.documentsForStep} open>
                     <div className="space-y-2">
                       {step.required_documents.map((doc) => {
                         const key = `${step.step_number}:${doc}`;
@@ -161,7 +161,7 @@ export function JourneyPlannerCard({ data }: { data: JourneyPlannerData }) {
                         rel="noreferrer"
                         className={`inline-flex items-center gap-2 rounded-xl ${tone.accent} px-4 py-2.5 text-sm font-semibold`}
                       >
-                        Open official portal
+                        {t.cards.openPortal}
                         <ExternalLink className="h-4 w-4" />
                       </a>
                       {step.appointment_required ? (
@@ -172,7 +172,7 @@ export function JourneyPlannerCard({ data }: { data: JourneyPlannerData }) {
                           }
                           className={`rounded-xl border ${tone.line} bg-white px-4 py-2.5 text-sm font-semibold ${tone.ink}`}
                         >
-                          Add calendar reminder
+                          {t.cards.addCalendar}
                         </button>
                       ) : null}
                     </div>
