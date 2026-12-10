@@ -109,7 +109,9 @@ async def analyze_receipt_image(
                 "Return strict JSON with keys: "
                 "document_type (str), issuing_department (str), reference_number (str or null), "
                 "detected_stage (str), next_critical_action (str), missing_warnings (list of str), "
-                "matched_service_id (one of: al-certificate-attestation, passport-application, nic-application, driving-license, police-clearance, birth-certificate, or 'other')."
+                "matched_service_id (one of: "
+                + ", ".join(sorted(PROCESS_CATALOG))
+                + ", or 'other')."
             )
             resp, _ = await model_orchestrator.generate_with_fallback(
                 tier=ModelTier.FAST,
