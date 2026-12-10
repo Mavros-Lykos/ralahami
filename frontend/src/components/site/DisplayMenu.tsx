@@ -67,7 +67,9 @@ function Choice<T extends string>({
       aria-pressed={selected}
       onClick={() => onPick(value)}
       className={`rounded-full px-3 py-1 text-xs ${
-        selected ? "bg-[#0F3D3E] text-white" : "bg-transparent text-inherit hover:bg-black/5"
+        selected
+          ? "bg-[#0e4a3c] text-white"
+          : "bg-transparent text-inherit hover:bg-black/5 dark-choice"
       }`}
     >
       {label}
@@ -88,7 +90,7 @@ export function DisplayMenu() {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
-        className="rounded-xl border border-[#D6CFC0] bg-white px-3 py-1.5 text-xs font-semibold text-[#1C1917]"
+        className="touch-target-sm max-w-[4.5rem] truncate rounded-lg border border-white/25 bg-white/10 px-2 py-1 text-[11px] font-semibold text-white sm:max-w-none sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs"
       >
         {labels.display}
       </button>
@@ -96,7 +98,7 @@ export function DisplayMenu() {
         <div
           role="dialog"
           aria-label={labels.display}
-          className="absolute right-0 z-40 mt-2 w-64 rounded-2xl border border-[#E5DEC9] bg-[#FBF7F0] p-3 text-[#1C1917] shadow-sm"
+          className="display-menu-panel absolute right-0 z-40 mt-2 w-[min(16rem,calc(100vw-1.5rem))] rounded-2xl border border-[#E5DEC9] bg-[#FBF7F0] p-3 text-[#132c26] shadow-sm"
         >
           <p className="text-xs font-semibold">{labels.theme}</p>
           <div className="mt-2 flex flex-wrap gap-1">
@@ -118,7 +120,7 @@ export function DisplayMenu() {
                 value={item}
                 current={motion}
                 onPick={setMotion}
-                label={item === "system" ? labels.full : labels.reduce}
+                label={item === "system" ? labels.system : labels.reduce}
               />
             ))}
           </div>
