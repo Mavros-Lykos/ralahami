@@ -1,25 +1,26 @@
 {
   "service_id": "passport-application",
-  "title": "Sri Lankan Passport (New / Renewal)",
+  "title": "Sri Lankan Passport",
   "title_si": "ශ්‍රී ලංකා විදේශ ගමන් බලපත්‍රය (නව / අලුත් කිරීම)",
   "title_ta": "இலங்கை கடவுச்சீட்டு (புதியது / புதுப்பித்தல்)",
   "category": "Travel & Identity",
-  "summary": "Application & renewal of Sri Lankan All-Countries Passport via Department of Immigration & Emigration.",
+  "summary": "Previous-holder renewal uses the online immigration path. A first passport is in person. The fee is not in this file.",
   "keywords": [
     "passport",
     "immigration",
-    "battaramulla",
-    "one day",
     "renewal",
+    "renew passport",
+    "new passport",
+    "first passport",
     "ගමන් බලපත්‍ර",
     "கடவுச்சீட்டு"
   ],
-  "triage_question": "Are you applying at the Battaramulla Head Office or a Regional Office (Kandy, Matara, Kurunegala, Jaffna, Vavuniya)?",
+  "triage_question": "Is this your first Sri Lankan passport, or have you held one before?",
   "branches": [
     {
       "branch_id": "passport-standard",
-      "label": "Passport Application (Online Appointment + Biometric Photo Studio)",
-      "description": "Standard verified workflow for Normal or One-Day passport service.",
+      "label": "Renewal — you already held a Sri Lankan passport",
+      "description": "From 29 October 2026 the department said the online system is only for someone who previously held a passport. The fee is not in this file.",
       "steps": [
         {
           "step_number": 1,
@@ -28,7 +29,7 @@
           "location": "Any Immigration-authorized digital photo studio islandwide",
           "maps_query": "Immigration authorized photo studio near me Sri Lanka",
           "estimated_time": "15 mins",
-          "fee_lkr": "LKR 800 – 1,500",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "NIC (to link photo receipt ID)"
           ],
@@ -38,7 +39,9 @@
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
           "trap_ids": [
             "trap-passport-photo"
-          ]
+          ],
+          "fee_status": "gap",
+          "fee_source_claims": []
         },
         {
           "step_number": 2,
@@ -47,7 +50,7 @@
           "location": "Online — appointment.immigration.gov.lk / eservices.immigration.gov.lk",
           "maps_query": "Department of Immigration and Emigration Suhurupaya Battaramulla",
           "estimated_time": "10 mins online",
-          "fee_lkr": "Normal: LKR 10,000 · One-Day: LKR 20,000 (verify latest tariff at portal)",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "NIC Number",
             "Photo Studio Receipt Number",
@@ -59,7 +62,9 @@
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
           "trap_ids": [
             "trap-passport-slots"
-          ]
+          ],
+          "fee_status": "gap",
+          "fee_source_claims": []
         },
         {
           "step_number": 3,
@@ -68,7 +73,7 @@
           "location": "Suhurupaya, Battaramulla OR Selected Regional Office",
           "maps_query": "Department of Immigration and Emigration Battaramulla",
           "estimated_time": "2 – 5 hours",
-          "fee_lkr": "Paid at counter (Normal / One-Day)",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "Completed Form K-35A",
             "Original Birth Certificate + photocopy",
@@ -81,7 +86,9 @@
           "appointment_required": true,
           "appointment_url": "https://www.immigration.gov.lk",
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Public Holidays Closed)",
-          "trap_ids": []
+          "trap_ids": [],
+          "fee_status": "gap",
+          "fee_source_claims": []
         }
       ],
       "contacts": [
@@ -133,6 +140,46 @@
           "department": "Department of Immigration & Emigration"
         }
       ]
+    },
+    {
+      "branch_id": "passport-first",
+      "label": "First passport — you have never held a Sri Lankan passport",
+      "description": "A first passport is accepted in person. Do not use the online renewal form. The fee is not in this file.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Go to Immigration in person",
+          "department": "Department of Immigration and Emigration",
+          "location": "Head office, Suhurupaya, Battaramulla, or a regional office that accepts first passports",
+          "maps_query": "Department of Immigration and Emigration Battaramulla",
+          "estimated_time": "Same day at the counter is not guaranteed",
+          "fee_lkr": "Verify on the official page",
+          "fee_status": "gap",
+          "required_documents": [
+            "Birth certificate",
+            "National Identity Card if you already have one",
+            "The document list printed on the immigration page for a first passport"
+          ],
+          "instructions": "From 29 October 2026 the department said the online system is only for people who previously held a passport. Do not use that online form for a first passport. Head office accepts applications without an appointment on working days from 7:00 a.m. to 1:00 p.m. Regional offices in Kandy, Jaffna, Kurunegala, Vavuniya, and Matara require an appointment for one-day and normal service. Confirm the day's checklist at the counter. The fee is not stated in this file.",
+          "appointment_required": false,
+          "appointment_url": "https://www.immigration.gov.lk/",
+          "working_hours": "Head office applications 7:00 a.m. to 1:00 p.m. on working days",
+          "trap_ids": [],
+          "fee_source_claims": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "Department of Immigration and Emigration",
+          "url": "https://www.immigration.gov.lk/",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": []
     }
   ],
   "last_verified": "2026-12-01",
@@ -140,5 +187,9 @@
     "https://www.immigration.gov.lk",
     "https://appointment.immigration.gov.lk",
     "https://eservices.immigration.gov.lk"
+  ],
+  "not_this_if": [
+    "eta",
+    "visa for a foreigner"
   ]
 }
