@@ -26,9 +26,12 @@ export function DecisionTriageCard({
             key={opt.id}
             type="button"
             onClick={() => onSelect(opt.prompt_reply)}
-            className={`block w-full rounded-xl border ${tone.line} bg-[#f7faf8] px-5 py-4 text-left`}
+            className={`group block w-full rounded-xl border ${tone.line} bg-[#faf7ef] px-5 py-4 text-left transition hover:-translate-y-0.5 hover:border-[#0e4a3c] hover:shadow-[0_8px_20px_-10px_rgba(14,74,60,0.35)]`}
           >
-            <span className={`block text-lg font-semibold ${tone.ink}`}>{opt.label}</span>
+            <span className="flex items-center justify-between gap-3">
+              <span className={`block text-lg font-semibold ${tone.ink}`}>{opt.label}</span>
+              <span aria-hidden className={`${tone.faint} transition group-hover:translate-x-0.5 group-hover:text-[#0e4a3c]`}>→</span>
+            </span>
             {opt.sublabel ? (
               <span className={`mt-2 block text-base leading-7 ${tone.mute}`}>{opt.sublabel}</span>
             ) : null}
