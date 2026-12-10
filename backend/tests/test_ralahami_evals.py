@@ -120,7 +120,7 @@ def test_chat_stream_endpoint_emits_persona_and_genui():
         assert "carrier_gate" not in body
         assert "Dialog" not in body
         assert "Checked file used. The model was not called." in body
-        assert '"delta": "This "' in body
+        assert "This is the checked file" in body
         assert "Ceylinco" not in body
         assert "As an AI" not in body
 
@@ -151,7 +151,7 @@ def test_open_world_arbitrary_workload_emits_genui(monkeypatch):
         "/api/chat/stream",
         json={
             "session_id": "eval-open-world",
-            "message": "How do I claim my EPF refund from the Labour Department in Sri Lanka?",
+            "message": "Am I eligible for Aswesuma this year?",
             "language": "en",
         },
     ) as resp:
@@ -159,7 +159,8 @@ def test_open_world_arbitrary_workload_emits_genui(monkeypatch):
         body = "".join(resp.iter_text())
         assert "event: text_delta" in body
         assert "Confirm the fee on the official page" in body
-        assert "journey_planner" in body
+        assert "official_links" in body
+        assert "gov.lk" in body
         assert "As an AI" not in body
 
 
@@ -289,7 +290,7 @@ def test_validated_response_and_suspicious_report_lifecycle():
         json={"session_id": "eval-val", "message": "How do I renew my passport?", "language": "en"},
     ) as stream_resp:
         body = "".join(stream_resp.iter_text())
-        assert '"widget_type": "validated_banner"' in body
+        assert '"widget_type": "validated_banner"' not in body
 
     # 3. Submit suspicious / needs-change report with accidental mobile PII and verify scrubbing + admin triage
     rep_res = client.post(
@@ -315,7 +316,7 @@ def test_validated_response_and_suspicious_report_lifecycle():
         headers=_admin_headers(),
     )
     assert admin_res.status_code == 200
-    assert admin_res.json()["status"] == "updated"
+    assert admin_res.json()["status"] == "fixed"
 
 
 def test_industry_boundaries_for_origins_tokens_and_workflow_files():
@@ -363,6 +364,63 @@ def test_industry_boundaries_for_origins_tokens_and_workflow_files():
     assert blocked
 
 
+def test_catalog_fee_conflict_emits_source_inconsistency_card():
+    from app.data.processes import find_matching_process
+    from app.agents.tools import build_genui_widgets_for_process
+
+    proc = find_matching_process("birth certificate copy fee")
+    assert proc is not None
+    widgets = build_genui_widgets_for_process(proc, user_query="birth certificate copy")
+    conflict = next(w for w in widgets if w["widget_type"] == "source_inconsistency")
+    assert len(conflict["claims"]) >= 2
+    assert all(c["according_to"].startswith("According to ") for c in conflict["claims"])
+    assert conflict["suggestions"]
+    journey = next(w for w in widgets if w["widget_type"] == "journey_planner")
+    assert all("disagree" in step["fee_lkr"] for step in journey["steps"])
+
+
+def test_search_fee_inconsistency_detector():
+    from app.services.source_conflict import detect_search_fee_inconsistency
+
+    grounded = (
+        "On drp.gov.lk the one-day NIC fee is Rs 2,000. "
+        "A Divisional Secretariat page lists Rs 320 for ordinary issuance."
+    )
+    payload = detect_search_fee_inconsistency(
+        "nic-fee",
+        "NIC fee",
+        grounded,
+        [
+            {"title": "DRP", "url": "https://drp.gov.lk/en/normal.php"},
+            {"title": "DS", "url": "https://example.ds.gov.lk"},
+        ],
+    )
+    assert payload is not None
+    assert len(payload.claims) >= 2
+    assert "2,000" in payload.claims[0].statement or "2,000" in payload.claims[1].statement
+
+
+def test_search_citations_must_be_gov_lk_and_catalog_fees_stay_unverified():
+    from app.agents.tools import build_genui_widgets_for_process
+    from app.data.processes import find_matching_process
+    from app.services.open_world_service import official_search_citations
+
+    kept = official_search_citations(
+        [
+            {"title": "Immigration", "url": "https://www.immigration.gov.lk/"},
+            {"title": "Blog", "url": "https://example.com/passport-fee"},
+        ]
+    )
+    assert [item["url"] for item in kept] == ["https://www.immigration.gov.lk/"]
+
+    proc = find_matching_process("renew my passport")
+    assert proc is not None
+    widgets = build_genui_widgets_for_process(proc, user_query="renew my passport")
+    journey = next(w for w in widgets if w["widget_type"] == "journey_planner")
+    assert all("10,000" not in step["fee_lkr"] for step in journey["steps"])
+    assert all("Verify on the official page" in step["fee_lkr"] or "disagree" in step["fee_lkr"] for step in journey["steps"])
+
+
 def test_search_grounded_traps_are_not_fake_citizen_reports():
     from app.schemas.civic import LanguageCode
     from app.schemas.genui import EvidenceLevel
@@ -407,9 +465,7 @@ def test_search_grounded_traps_are_not_fake_citizen_reports():
         follow_up_questions=["Do I need a Grama Niladhari letter?"],
     )
     widgets = dynamic_plan_to_genui_widgets(plan, EvidenceLevel.SEARCH_GROUNDED)
-    trap = next(w for w in widgets if w["widget_type"] == "trap_alert")
-    assert trap["evidence"] == "search_grounded"
-    assert trap["traps"][0]["verified_citizens"] == 0
+    assert all(w["widget_type"] != "trap_alert" for w in widgets)
 
     sinhala = build_catalog_fallback_intro(
         "මට බත්තරමුල්ලේ රස්තියාදු වුණා. නොම්බර වැඩ නෑ.",
@@ -429,10 +485,10 @@ def test_search_grounded_traps_are_not_fake_citizen_reports():
 
 
 @pytest.mark.asyncio
-async def test_model_orchestrator_rate_limit_fallback_and_cost_skips():
+async def test_model_orchestrator_rate_limit_fallback_and_cost_skips(tmp_path):
     from app.services.model_orchestrator import ModelOrchestrator, ModelTier
 
-    orch = ModelOrchestrator()
+    orch = ModelOrchestrator(state_path=tmp_path / "model-state.sqlite")
 
     # 1. Standard short catalog query skips LLM ($0.00 cost)
     assert orch.should_skip_llm_for_catalog("How do I get my A/L certificate attested?") is True
@@ -610,14 +666,15 @@ def test_synthesis_failure_emits_the_unknown_card(monkeypatch):
         "/api/chat/stream",
         json={
             "session_id": "eval-fail",
-            "message": "How do I claim my EPF refund from the Labour Department?",
+            "message": "Am I eligible for Aswesuma this year?",
             "language": "en",
         },
     ) as resp:
         body = "".join(resp.iter_text())
     assert "The model returned nothing." in body
     assert "Confirm the fee on the official page" in body
-    assert "journey_planner" in body
+    assert "official_links" in body
+    assert "gov.lk" in body
 
 
 def test_cache_and_cooldown_are_shared_across_workers(tmp_path):
@@ -672,6 +729,157 @@ def test_broken_firestore_is_reported(monkeypatch, tmp_path):
     finally:
         repository_factory.repository_status = previous
 
+
+def test_gap_fees_have_no_digits_and_conflicts_name_both_sources():
+    from app.data.processes import PROCESS_CATALOG, assert_fee_policy
+    from app.agents.tools import build_genui_widgets_for_process
+
+    for proc in PROCESS_CATALOG.values():
+        assert_fee_policy(proc)
+
+    passport = PROCESS_CATALOG["passport-application"]
+    widgets = build_genui_widgets_for_process(passport, user_query="what is the passport fee")
+    journey = next(w for w in widgets if w["widget_type"] == "journey_planner")
+    blob = " ".join(step["fee_lkr"] for step in journey["steps"])
+    assert "Verify on the official page" in blob
+    assert not any(ch.isdigit() for ch in blob)
+
+    birth = build_genui_widgets_for_process(
+        PROCESS_CATALOG["birth-certificate"], user_query="birth certificate copy fee"
+    )
+    card = next(w for w in birth if w["widget_type"] == "source_inconsistency")
+    joined = " ".join(claim["according_to"] for claim in card["claims"])
+    assert "Registrar General" in joined
+    assert "Dompe" in joined
+    assert card["suggestions"]
+
+
+def test_wrong_office_pairs_do_not_open_the_other_file():
+    from app.data.processes import find_matching_process
+
+    assert find_matching_process("Revenue licence for a motorcycle").service_id == "revenue-licence"
+    assert find_matching_process("How do I renew my driving licence").service_id == "driving-license"
+    assert find_matching_process("Check my EPF balance").service_id == "epf-balance"
+    assert find_matching_process("ETF claim status").service_id == "etf-balance"
+    assert find_matching_process("register a business name").service_id == "business-name"
+    assert find_matching_process("company registration on eroc").service_id == "company-registration"
+    assert find_matching_process("aswesuma eligibility income band") is None
+
+
+def test_first_passport_is_not_the_renewal_path():
+    from app.agents.tools import build_genui_widgets_for_process
+    from app.data.processes import PROCESS_CATALOG
+
+    widgets = build_genui_widgets_for_process(
+        PROCESS_CATALOG["passport-application"],
+        user_query="first passport, I have never held one",
+    )
+    journey = next(w for w in widgets if w["widget_type"] == "journey_planner")
+    assert journey["branch_id"] == "passport-first"
+    assert "online renewal" not in journey["branch_label"].lower()
+
+
+def test_draft_does_not_change_the_live_catalog_until_an_owner_confirms(tmp_path):
+    from app.data.processes import (
+        confirm_process_draft,
+        load_process_catalog,
+        load_process_draft,
+        save_process_draft,
+    )
+    from app.schemas.civic import GovServiceProcess
+
+    live = tmp_path / "workflows"
+    live.mkdir()
+    original = PROCESS_CATALOG_COPY()
+    (live / "passport-application.json").write_text(
+        original.model_dump_json(), encoding="utf-8"
+    )
+    edited = original.model_copy(update={"summary": "Draft summary that must not go live yet. It is long enough."})
+    save_process_draft(edited, live)
+    catalog = load_process_catalog(live)
+    assert "must not go live" not in catalog["passport-application"].summary
+    assert load_process_draft("passport-application", live) is not None
+    confirmed = confirm_process_draft("passport-application", live)
+    assert "must not go live" in confirmed.summary
+    assert load_process_draft("passport-application", live) is None
+
+
+def PROCESS_CATALOG_COPY() -> "GovServiceProcess":
+    from app.data.processes import PROCESS_CATALOG
+
+    return PROCESS_CATALOG["passport-application"]
+
+
+def test_catalog_miss_log_redacts_an_identity_number(tmp_path, monkeypatch):
+    from app.services import miss_log
+
+    monkeypatch.setattr(miss_log, "_LOG", tmp_path / "miss_log.jsonl")
+    miss_log.record_catalog_miss("My NIC is 200123456789 and I need a stamp", reason="open_world")
+    text = (tmp_path / "miss_log.jsonl").read_text(encoding="utf-8")
+    assert "200123456789" not in text
+    assert "[NIC_REDACTED]" in text
+    assert "open_world" in text
+    summary = miss_log.summarize_catalog_misses(limit=5)
+    assert summary["total_logged"] >= 1
+    assert summary["by_reason"].get("open_world", 0) >= 1
+
+
+def test_routing_pairs_epf_etf_and_business_counters():
+    from app.data.processes import find_matching_process
+
+    epf = find_matching_process("How do I check my EPF balance?")
+    assert epf is not None and epf.service_id == "epf-balance"
+    etf = find_matching_process("ETF Board claim online")
+    assert etf is not None and etf.service_id == "etf-balance"
+    # Do not send EPF people to ETF (or the reverse).
+    assert find_matching_process("EPF provident fund login").service_id == "epf-balance"
+    assert find_matching_process("employees trust fund etfb").service_id == "etf-balance"
+
+    start = find_matching_process("I want to register my business and open a shop")
+    assert start is not None and start.service_id == "start-a-business"
+    assert start.triage_question
+    assert len(start.branches) >= 2
+
+    name = find_matching_process("sole trader business name at the Divisional Secretariat")
+    assert name is not None and name.service_id == "business-name"
+    company = find_matching_process("private limited company registration at registrar of companies")
+    assert company is not None and company.service_id == "company-registration"
+
+
+def test_passport_first_vs_renewal_branch_selection():
+    from app.data.processes import find_matching_process
+    from app.agents.tools import build_genui_widgets_for_process
+
+    proc = find_matching_process("Sri Lankan passport")
+    assert proc is not None and proc.service_id == "passport-application"
+
+    first_widgets = build_genui_widgets_for_process(
+        proc, user_query="This is my first passport — I never held one"
+    )
+    assert any(w.get("widget_type") == "journey_planner" for w in first_widgets) or any(
+        w.get("widget_type") == "decision_triage" for w in first_widgets
+    )
+    journey = next((w for w in first_widgets if w.get("widget_type") == "journey_planner"), None)
+    if journey:
+        assert "first" in journey.get("branch_label", "").lower() or "first" in (
+            journey.get("branch_id") or ""
+        )
+
+    renew_widgets = build_genui_widgets_for_process(
+        proc, user_query="I need to renew my old passport"
+    )
+    renew_journey = next(
+        (w for w in renew_widgets if w.get("widget_type") == "journey_planner"), None
+    )
+    if renew_journey:
+        assert "renew" in renew_journey.get("branch_label", "").lower()
+
+
+def test_gap_and_conflict_fees_never_show_a_rupee_digit():
+    from app.data.processes import PROCESS_CATALOG, assert_fee_policy
+
+    for proc in PROCESS_CATALOG.values():
+        assert_fee_policy(proc)
 
 
 
