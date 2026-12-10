@@ -8,6 +8,13 @@
   "keywords": [
     "driving licence",
     "driving license",
+    "learner permit",
+    "learner licence",
+    "learner license",
+    "learner's permit",
+    "learners permit",
+    "learning licence",
+    "learning license",
     "dmt",
     "werahera",
     "ntmi",
@@ -116,6 +123,10 @@
   "not_this_if": [
     "revenue licence",
     "revenue license",
-    "erl"
+    "erl",
+    "vehicle registration",
+    "vehicle transfer",
+    "transfer of ownership",
+    "number plate"
   ]
 }
