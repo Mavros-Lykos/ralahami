@@ -32,6 +32,12 @@
       "description": "Open the civic desk"
     },
     {
+      "name": "Saved passes",
+      "short_name": "Passes",
+      "url": "/desk?passes=1",
+      "description": "Open passes saved on this phone"
+    },
+    {
       "name": "Broken Gov Radar",
       "short_name": "Radar",
       "url": "/transparency",
