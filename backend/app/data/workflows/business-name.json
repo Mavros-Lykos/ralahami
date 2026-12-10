@@ -1,0 +1,71 @@
+{
+  "service_id": "business-name",
+  "title": "Business name registration",
+  "title_si": "ව්‍යාපාර නාම ලියාපදිංචිය",
+  "title_ta": "வியாபாரப் பெயர் பதிவு",
+  "category": "Business",
+  "summary": "A sole-trader business name is registered at the Divisional Secretariat. A company is registered with the Registrar of Companies. A municipal trade licence is a third counter. The fee is not in this file.",
+  "keywords": [
+    "business name",
+    "business-name",
+    "sole trader",
+    "sole-trader",
+    "trading name",
+    "ව්‍යාපාර නාම",
+    "வியாபாரப் பெயர்"
+  ],
+  "not_this_if": [
+    "company registration",
+    "registrar of companies",
+    "eroc",
+    "private limited",
+    "pvt ltd",
+    "trade licence",
+    "trade license",
+    "start a business"
+  ],
+  "triage_question": null,
+  "branches": [
+    {
+      "branch_id": "ds-business-name",
+      "label": "Divisional Secretariat business name — not a company and not a trade licence",
+      "description": "Three different laws. This file is only the business-name path.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Go to the Divisional Secretariat for a business name",
+          "department": "Divisional Secretariat",
+          "location": "The Divisional Secretariat for the place of the business",
+          "maps_query": "Divisional Secretariat Sri Lanka",
+          "estimated_time": "See the official page",
+          "fee_lkr": "Verify on the official page",
+          "fee_status": "gap",
+          "required_documents": [
+            "The document list at that Divisional Secretariat for a business name"
+          ],
+          "instructions": "Do not use the Registrar of Companies online system for a sole-trader business name. Do not treat a municipal trade licence as this registration. The fee is not in this file.",
+          "appointment_required": false,
+          "appointment_url": null,
+          "working_hours": "See the official page",
+          "trap_ids": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "gov.lk",
+          "url": "https://www.gov.lk/",
+          "phone": null,
+          "carrier_note": "Use the official directory to find which Divisional Secretariat registers business names in your area.",
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": []
+    }
+  ],
+  "last_verified": "2026-12-09",
+  "source_urls": [
+    "https://www.gov.lk/"
+  ]
+}
