@@ -8,13 +8,18 @@
   "keywords": [
     "revenue licence",
     "revenue license",
+    "vehicle licence",
+    "vehicle license",
     "erl",
-    "e-revenue"
+    "e-revenue",
+    "ආදායම් බලපත්‍ර",
+    "வருவாய் உரிமம்"
   ],
   "not_this_if": [
     "driving licence",
     "driving license",
-    "ntmi"
+    "ntmi",
+    "heavy vehicle"
   ],
   "triage_question": null,
   "branches": [
