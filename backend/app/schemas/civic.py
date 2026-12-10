@@ -39,6 +39,14 @@ class TrapWarning(BaseModel):
     department: str
 
 
+class OfficialSourceClaim(BaseModel):
+    """One official page's statement when another disagrees — never merged into a single fee."""
+
+    source_label: str
+    url: Optional[str] = None
+    statement: str
+
+
 class ProcessStep(BaseModel):
     step_number: int
     title: str
@@ -47,6 +55,9 @@ class ProcessStep(BaseModel):
     maps_query: str
     estimated_time: str
     fee_lkr: str
+    fee_status: str = Field(default="gap", pattern="^(verified|conflict|gap)$")
+    fee_source_claims: list[OfficialSourceClaim] = Field(default_factory=list)
+    fee_suggestions: list[str] = Field(default_factory=list)
     required_documents: list[str]
     instructions: str
     appointment_required: bool = False
@@ -72,6 +83,10 @@ class GovServiceProcess(BaseModel):
     category: str
     summary: str
     keywords: list[str]
+    not_this_if: list[str] = Field(
+        default_factory=list,
+        description="If the question contains one of these phrases, this file is the wrong office.",
+    )
     triage_question: Optional[str] = None
     branches: list[DecisionBranch]
     last_verified: str
@@ -132,5 +147,7 @@ class ChangeReportRecord(ChangeReportCreate):
     upvotes: int = 1
     status: str = "open"
     created_at: str
+    status_updated_at: Optional[str] = None
+    resolution_note: Optional[str] = None
 
 
