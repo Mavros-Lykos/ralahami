@@ -7,8 +7,6 @@
   "summary": "Previous-holder renewal uses the online immigration path. A first passport is in person. The fee is not in this file.",
   "keywords": [
     "passport",
-    "immigration",
-    "renewal",
     "renew passport",
     "new passport",
     "first passport",
@@ -190,6 +188,10 @@
   ],
   "not_this_if": [
     "eta",
-    "visa for a foreigner"
+    "visa",
+    "police report",
+    "foreign passport",
+    "foreigner",
+    "foreign national"
   ]
 }
