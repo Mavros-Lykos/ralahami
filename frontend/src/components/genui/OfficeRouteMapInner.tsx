@@ -25,10 +25,17 @@ export default function OfficeRouteMapInner({ stops }: { stops: StopItem[] }) {
 
     const map = L.map(containerRef.current, {
       scrollWheelZoom: false,
+      preferCanvas: true,
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
     }).setView([stops[0].lat, stops[0].lng], 14);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
+      updateWhenIdle: true,
+      keepBuffer: 1,
+      maxZoom: 16,
     }).addTo(map);
 
     const coords: [number, number][] = [];
@@ -36,7 +43,7 @@ export default function OfficeRouteMapInner({ stops }: { stops: StopItem[] }) {
       coords.push([s.lat, s.lng]);
       const icon = L.divIcon({
         className: "ralahami-map-pin",
-        html: `<div style="background:#0F3D3E;color:#fff;width:26px;height:26px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;border:2px solid #FBF7F0;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${s.step_number}</div>`,
+        html: `<div style="background:#0e4a3c;color:#fff;width:26px;height:26px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;border:2px solid #FBF7F0;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${s.step_number}</div>`,
         iconSize: [26, 26],
         iconAnchor: [13, 13],
       });
@@ -46,7 +53,7 @@ export default function OfficeRouteMapInner({ stops }: { stops: StopItem[] }) {
     });
 
     if (coords.length > 1) {
-      L.polyline(coords, { color: "#C2410C", weight: 3, dashArray: "6 6" }).addTo(map);
+      L.polyline(coords, { color: "#b4530a", weight: 3, dashArray: "6 6" }).addTo(map);
       map.fitBounds(L.latLngBounds(coords), { padding: [36, 36] });
     }
 
@@ -60,7 +67,7 @@ export default function OfficeRouteMapInner({ stops }: { stops: StopItem[] }) {
   return (
     <div
       ref={containerRef}
-      className="h-56 w-full rounded-xl overflow-hidden border border-[#E5DEC9] z-0"
+      className="z-0 h-[min(45vh,16rem)] min-h-[12rem] w-full overflow-hidden rounded-xl border border-[#E5DEC9] sm:h-56"
     />
   );
 }
