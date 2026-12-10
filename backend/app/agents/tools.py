@@ -21,6 +21,7 @@ from app.schemas.genui import (
     TrapAlertPayload,
 )
 from app.services.session_store import store
+from app.services.source_conflict import inconsistencies_for_steps
 
 
 def lookup_gov_service(query: str) -> dict:
@@ -61,10 +62,68 @@ def get_citizen_flags_for_service(service_id: str) -> list[dict]:
     return [f.model_dump() for f in flags]
 
 
+_FIRST_PASSPORT = (
+    "first passport",
+    "first-time",
+    "first time",
+    "never held",
+    "new passport",
+    "නව ගමන්",
+    "පළමු",
+    "முதல்",
+    "புதிய கடவுச்சீட்டு",
+)
+_RENEW_PASSPORT = (
+    "renew",
+    "renewal",
+    "renewing",
+    "old passport",
+    "previous passport",
+    "held a passport",
+    "අලුත් කිරීම",
+    "புதுப்பி",
+)
+_SOLE_TRADER = (
+    "sole trader",
+    "sole-trader",
+    "business name",
+    "trading name",
+    "divisional secretariat",
+    "ව්‍යාපාර නාම",
+    "வியாபாரப் பெயர்",
+)
+_LIMITED_COMPANY = (
+    "company",
+    "private limited",
+    "pvt ltd",
+    "registrar of companies",
+    "eroc",
+    "සමාගම",
+    "நிறுவனம்",
+)
+
+
 def _branch_match_score(branch, query: str) -> int:
     hay = f"{branch.branch_id} {branch.label} {branch.description}".lower()
-    tokens = [t for t in query.replace("/", " ").replace("-", " ").split() if len(t) > 2]
-    return sum(1 for t in tokens if t in hay)
+    q = query.lower()
+    score = 0
+    tokens = [t for t in q.replace("/", " ").replace("-", " ").split() if len(t) > 2]
+    score += sum(1 for t in tokens if t in hay)
+
+    bid = branch.branch_id.lower()
+    if "passport-first" in bid or "first passport" in hay:
+        score += sum(3 for phrase in _FIRST_PASSPORT if phrase in q)
+        score -= sum(2 for phrase in _RENEW_PASSPORT if phrase in q)
+    if "passport-standard" in bid or "renewal" in hay:
+        score += sum(3 for phrase in _RENEW_PASSPORT if phrase in q)
+        score -= sum(2 for phrase in _FIRST_PASSPORT if phrase in q)
+    if "sole-trader" in bid or "business name" in hay:
+        score += sum(3 for phrase in _SOLE_TRADER if phrase in q)
+        score -= sum(2 for phrase in _LIMITED_COMPANY if phrase in q and "business name" not in q)
+    if "limited-company" in bid or "registrar of companies" in hay:
+        score += sum(3 for phrase in _LIMITED_COMPANY if phrase in q)
+        score -= sum(2 for phrase in _SOLE_TRADER if phrase in q)
+    return score
 
 
 def _select_branch(proc: GovServiceProcess, branch_id: Optional[str], user_query: str):
@@ -88,8 +147,25 @@ def _needs_triage(proc: GovServiceProcess, branch_id: Optional[str], user_query:
     return max(scores, default=0) == 0
 
 
+_FEE_GAP = "Verify on the official page"
+_FEE_CONFLICT = "Official pages disagree. Use the source links. There is no single fee."
+
+
+def _public_fee(step) -> str:
+    status = getattr(step, "fee_status", None) or "gap"
+    if status == "verified":
+        return step.fee_lkr
+    if status == "conflict":
+        return _FEE_CONFLICT
+    return _FEE_GAP
+
+
+def _public_steps(steps):
+    return [step.model_copy(update={"fee_lkr": _public_fee(step)}) for step in steps]
+
+
 def _fees_from_steps(steps) -> str:
-    fees = [s.fee_lkr for s in steps if getattr(s, "fee_lkr", None)]
+    fees = [_public_fee(s) for s in steps if getattr(s, "fee_lkr", None)]
     return " · ".join(fees[:3]) if fees else "See the official page in this file"
 
 
@@ -137,20 +213,39 @@ def build_genui_widgets_for_process(
             ).model_dump()
         )
 
+    shown_title = proc.title
+    if lang == LanguageCode.SI and proc.title_si:
+        shown_title = proc.title_si
+    elif lang == LanguageCode.TA and proc.title_ta:
+        shown_title = proc.title_ta
+
+    public_steps = _public_steps(selected_branch.steps)
+    inconsistency_alerts = [
+        alert.model_dump()
+        for alert in inconsistencies_for_steps(
+            proc.service_id,
+            selected_branch.steps,
+            evidence=EvidenceLevel.AUDITED,
+            evidence_note=audit_note,
+        )
+    ]
+
     widgets.append(
         JourneyPlannerPayload(
             service_id=proc.service_id,
-            service_title=proc.title,
+            service_title=shown_title,
             branch_label=selected_branch.label,
             total_estimated_time=_time_from_steps(selected_branch.steps),
             estimated_cost=_fees_from_steps(selected_branch.steps),
-            steps=selected_branch.steps,
+            steps=public_steps,
             last_verified=proc.last_verified,
             branch_id=selected_branch.branch_id,
             evidence=EvidenceLevel.AUDITED,
             evidence_note=audit_note,
         ).model_dump()
     )
+
+    widgets.extend(inconsistency_alerts)
 
     # Official Contacts & Links Verifier Card (with live health snapshot merged)
     health_map = {item["url"]: item for item in store.load_health_snapshot()}
@@ -220,7 +315,7 @@ def build_genui_widgets_for_process(
     widgets.append(
         ReadinessPassPayload(
             pass_id=f"PASS-{uuid.uuid4().hex[:6].upper()}",
-            service_title=proc.title,
+            service_title=shown_title,
             office_destination=last_step.location,
             appointment_needed=any(s.appointment_required for s in selected_branch.steps),
             appointment_portal=next((s.appointment_url for s in selected_branch.steps if s.appointment_required and s.appointment_url), None),
