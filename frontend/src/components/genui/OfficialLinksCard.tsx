@@ -13,14 +13,6 @@ type OfficialLinksData = Extract<
   { widget_type: "official_links" }
 >;
 
-const STATUS_TEXT: Record<string, string> = {
-  online: "Working",
-  degraded: "Slow",
-  broken: "Broken",
-  carrier_locked: "Did not work",
-  unverified: "Not checked",
-};
-
 export function OfficialLinksCard({
   data,
   language,
@@ -30,6 +22,13 @@ export function OfficialLinksCard({
 }) {
   const [flagTarget, setFlagTarget] = useState<string | null>(null);
   const { t } = useI18n();
+  const statusText: Record<string, string> = {
+    online: t.cards.statusOnline,
+    degraded: t.cards.statusDegraded,
+    broken: t.cards.statusBroken,
+    carrier_locked: t.cards.statusCarrier,
+    unverified: t.cards.statusUnverified,
+  };
 
   return (
     <GenShell>
@@ -42,7 +41,7 @@ export function OfficialLinksCard({
           onClick={() => setFlagTarget("")}
           className={`text-sm font-semibold underline underline-offset-4 ${tone.warnInk}`}
         >
-          Flag a broken link
+          {t.cards.flagBroken}
         </button>
       </div>
 
@@ -50,7 +49,7 @@ export function OfficialLinksCard({
         {data.contacts.map((c, idx) => (
           <li key={idx} className={`border-t ${tone.line} pt-5 first:border-t-0 first:pt-0`}>
             <p className={`text-lg font-semibold ${tone.ink}`}>{c.label}</p>
-            <GenMeta>{STATUS_TEXT[c.status] ?? c.status}</GenMeta>
+            <GenMeta>{statusText[c.status] ?? c.status}</GenMeta>
             {c.url ? (
               <a
                 href={c.url}
@@ -71,7 +70,7 @@ export function OfficialLinksCard({
               className={`mt-3 inline-flex items-center gap-2 text-sm ${tone.mute}`}
             >
               <Flag className="h-3.5 w-3.5" />
-              Report this contact
+              {t.cards.reportContact}
             </button>
           </li>
         ))}
