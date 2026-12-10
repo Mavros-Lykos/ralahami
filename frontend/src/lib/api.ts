@@ -41,6 +41,10 @@ export async function streamRalahamiChat(
   });
 
   if (!response.ok || !response.body) {
+    if (response.status === 429) {
+      callbacks.onError("Too many desk requests. Wait a minute and try again.");
+      return;
+    }
     callbacks.onError(`Backend returned ${response.status}`);
     return;
   }
