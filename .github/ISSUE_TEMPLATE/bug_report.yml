@@ -1,0 +1,31 @@
+name: Bug report
+description: Something on the desk, Radar, or moderator screens is wrong.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: The question, the language, and the page. Do not include an identity number or a document photo.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or date
+      description: The commit you were running, if you know it.
+    validations:
+      required: false
