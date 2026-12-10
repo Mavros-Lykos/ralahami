@@ -15,7 +15,12 @@ from app.schemas.civic import (
 class TransparencyRepository(Protocol):
     """Contract for storing public, PII-scrubbed citizen flags, validated guides, and health snapshots."""
 
-    def list_flags(self, service_id: str | None = None) -> list[CitizenFlagRecord]: ...
+    def list_flags(
+        self,
+        service_id: str | None = None,
+        query: str | None = None,
+        issue_type: str | None = None,
+    ) -> list[CitizenFlagRecord]: ...
 
     def add_flag(self, payload: CitizenFlagCreate) -> CitizenFlagRecord: ...
 
@@ -35,7 +40,12 @@ class TransparencyRepository(Protocol):
 
     def confirm_validated_response(self, guidance_id: str) -> ValidatedResponseRecord | None: ...
 
-    def list_change_reports(self, service_id: str | None = None) -> list[ChangeReportRecord]: ...
+    def list_change_reports(
+        self,
+        service_id: str | None = None,
+        query: str | None = None,
+        report_type: str | None = None,
+    ) -> list[ChangeReportRecord]: ...
 
     def add_change_report(self, payload: ChangeReportCreate) -> ChangeReportRecord: ...
 
@@ -44,6 +54,10 @@ class TransparencyRepository(Protocol):
     def update_change_report_status(
         self, report_id: str, status: str
     ) -> ChangeReportRecord | None: ...
+
+    def close_reports_for_service(
+        self, service_id: str, note: str
+    ) -> int: ...
 
     def save_health_snapshot(self, snapshot: list[dict[str, Any]]) -> None: ...
 
