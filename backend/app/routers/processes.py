@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from app.agents.tools import build_genui_widgets_for_process
 from app.data.processes import PROCESS_CATALOG
 from app.schemas.civic import LanguageCode
-from app.services.language import build_catalog_fallback_intro
+from app.services.language import build_catalog_fallback_intro, build_triage_intro
 
 router = APIRouter(prefix="/api/processes", tags=["processes"])
 
@@ -48,7 +48,10 @@ async def process_cards(
     elif language == LanguageCode.TA and proc.title_ta:
         shown_title = proc.title_ta
     has_traps = any(w.get("widget_type") == "trap_alert" for w in widgets)
-    intro = build_catalog_fallback_intro(q, language, proc_title=shown_title, has_traps=has_traps)
+    if any(w.get("widget_type") == "decision_triage" for w in widgets):
+        intro = build_triage_intro(language, shown_title)
+    else:
+        intro = build_catalog_fallback_intro(q, language, proc_title=shown_title, has_traps=has_traps)
     return {
         "service_id": proc.service_id,
         "intro": intro,
