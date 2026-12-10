@@ -6,27 +6,14 @@
   "category": "Education & Foreign Affairs",
   "summary": "Official workflow to get G.C.E. A/L or O/L results certified by the Department of Examinations and authenticated/attested by the Ministry of Foreign Affairs (MFA) Consular Division.",
   "keywords": [
-    "a/l",
-    "al",
-    "o/l",
-    "ol",
-    "certificate",
     "attestation",
-    "attest",
+    "a/l",
+    "o/l",
     "foreign ministry",
     "mfa",
-    "exam",
-    "examinations",
     "doenets",
-    "suhurupaya",
-    "battaramulla",
-    "pelawatta",
-    "university",
-    "consular",
-    "සහතික",
-    "විභාග",
-    "විදේශ",
-    "சான்றிதழ்",
+    "examinations",
+    "සහතික විදේශ",
     "பரீட்சை"
   ],
   "triage_question": "Was your A/L or O/L exam held in 2001 or later, and do you need a digital or physical attested certificate?",
@@ -43,7 +30,7 @@
           "location": "Online — certificate.doenets.lk (No physical visit required)",
           "maps_query": "Department of Examinations Pelawatta Battaramulla",
           "estimated_time": "10 mins to apply · 2–5 working days processing",
-          "fee_lkr": "Online card payment (varies by certificate type; ~LKR 500–1,500)",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "A/L or O/L Index Number & Exam Year",
             "National Identity Card (NIC) number",
@@ -56,7 +43,9 @@
           "working_hours": "Portal 24/7 · Processing Mon–Fri 8:30 AM – 4:15 PM",
           "trap_ids": [
             "trap-direct-mfa-no-paper"
-          ]
+          ],
+          "fee_status": "gap",
+          "fee_source_claims": []
         },
         {
           "step_number": 2,
@@ -65,7 +54,7 @@
           "location": "Online — consular.mfa.gov.lk:90 (Digital Attestation)",
           "maps_query": "Suhurupaya Battaramulla Foreign Ministry Consular Division",
           "estimated_time": "15 mins after Exam Dept SMS arrives",
-          "fee_lkr": "LKR 1,000–1,500 per document (MFA online attestation fee)",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "SMS Reference Code (format: CM-XXXXXX)",
             "NIC / Passport details",
@@ -77,7 +66,9 @@
           "working_hours": "Online 24/7",
           "trap_ids": [
             "trap-port-90-http"
-          ]
+          ],
+          "fee_status": "gap",
+          "fee_source_claims": []
         }
       ],
       "contacts": [
@@ -142,7 +133,7 @@
           "location": "Pelawatta, Battaramulla (Certificates Counter)",
           "maps_query": "Department of Examinations Pelawatta Battaramulla Sri Lanka",
           "estimated_time": "One-Day Service: 3–5 hours · Normal Service: 3–5 working days",
-          "fee_lkr": "One-Day: ~LKR 1,500 · Normal: ~LKR 500",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "National Identity Card (NIC) + photocopy",
             "A/L or O/L Index Number & Year",
@@ -154,7 +145,9 @@
           "working_hours": "Mon–Fri, 8:30 AM – 3:00 PM (Counter closes early for payments)",
           "trap_ids": [
             "trap-receipt-numbers"
-          ]
+          ],
+          "fee_status": "gap",
+          "fee_source_claims": []
         },
         {
           "step_number": 2,
@@ -163,7 +156,7 @@
           "location": "Online via mfa.gov.lk or eChannelling (Do NOT walk in without this!)",
           "maps_query": "Suhurupaya Battaramulla Sri Lanka",
           "estimated_time": "5–10 mins online",
-          "fee_lkr": "eChannelling convenience fee (~LKR 150–300) + MFA stamp fee (~LKR 1,000–1,200/doc)",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "NIC or Passport number for booking",
             "Active mobile phone for OTP & booking confirmation"
@@ -176,7 +169,9 @@
             "trap-mfa-no-walkin",
             "trap-wall-qr",
             "trap-receipt-numbers"
-          ]
+          ],
+          "fee_status": "gap",
+          "fee_source_claims": []
         },
         {
           "step_number": 3,
@@ -185,7 +180,7 @@
           "location": "16th Floor, 'Suhurupaya', Sri Subhuthipura Road, Battaramulla",
           "maps_query": "Suhurupaya Sri Subhuthipura Road Battaramulla",
           "estimated_time": "1.5 – 3 hours at Suhurupaya",
-          "fee_lkr": "LKR 1,000–1,200 per certificate stamp",
+          "fee_lkr": "Verify on the official page",
           "required_documents": [
             "Confirmed Appointment SMS / printout",
             "Physical Certified A/L Certificate from Exam Dept",
@@ -198,7 +193,9 @@
           "working_hours": "Mon–Fri, 8:30 AM – 4:15 PM (Token cut-off typically around 2:30 PM)",
           "trap_ids": [
             "trap-two-buildings"
-          ]
+          ],
+          "fee_status": "gap",
+          "fee_source_claims": []
         }
       ],
       "contacts": [
@@ -228,15 +225,6 @@
           "status": "degraded",
           "last_checked": null,
           "citizen_reports_count": 68
-        },
-        {
-          "label": "1919 Government Information Centre",
-          "url": null,
-          "phone": "1919",
-          "carrier_note": "Hotline may confirm the building (Foreign Ministry) but frequently omits the mandatory appointment requirement & eChannelling step.",
-          "status": "degraded",
-          "last_checked": null,
-          "citizen_reports_count": 41
         }
       ],
       "traps": [
@@ -276,5 +264,10 @@
     "https://www.mfa.gov.lk/",
     "http://consular.mfa.gov.lk:90/register/register",
     "https://www.doenets.lk/"
+  ],
+  "not_this_if": [
+    "birth certificate",
+    "marriage certificate",
+    "death certificate"
   ]
 }
