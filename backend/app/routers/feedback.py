@@ -37,9 +37,20 @@ async def confirm_validated_guide(guidance_id: str) -> dict:
 
 
 @router.get("/reports")
-async def list_change_reports(service_id: str | None = None) -> list[dict]:
+async def list_change_reports(
+    service_id: str | None = None,
+    q: str | None = None,
+    report_type: str | None = None,
+) -> list[dict]:
     """List citizen reports flagging suspicious/inconsistent info or requesting process updates."""
-    return [r.model_dump() for r in store.list_change_reports(service_id=service_id)]
+    return [
+        r.model_dump()
+        for r in store.list_change_reports(
+            service_id=service_id,
+            query=q,
+            report_type=report_type,
+        )
+    ]
 
 
 @router.post("/reports")
