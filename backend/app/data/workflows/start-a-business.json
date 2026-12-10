@@ -1,0 +1,132 @@
+{
+  "service_id": "start-a-business",
+  "title": "Start a business — pick the right counter",
+  "title_si": "ව්‍යාපාරයක් අරඹන්න — නිවැරදි කවුන්ටරය",
+  "title_ta": "வணிகம் தொடங்குதல் — சரியான கவுண்டர்",
+  "category": "Business",
+  "summary": "A sole-trader business name is at the Divisional Secretariat. A company is with the Registrar of Companies. A municipal trade licence is a third counter. Pick which one you need before you travel.",
+  "keywords": [
+    "start a business",
+    "register a business",
+    "register my business",
+    "open a shop",
+    "open a store",
+    "new business",
+    "ව්‍යාපාරයක්",
+    "ව්‍යාපාර ආරම්භ",
+    "வணிகம் தொடங்க",
+    "தொழில் தொடங்க"
+  ],
+  "not_this_if": [
+    "trade licence",
+    "trade license",
+    "revenue licence",
+    "epf",
+    "etf",
+    "business name"
+  ],
+  "triage_question": "Is this a sole-trader business name (Divisional Secretariat), or a company (Registrar of Companies)?",
+  "branches": [
+    {
+      "branch_id": "sole-trader-name",
+      "label": "Sole-trader business name — Divisional Secretariat",
+      "description": "Not a company. Not a municipal trade licence. Register the trading name at the DS for that area.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Go to the Divisional Secretariat for a business name",
+          "department": "Divisional Secretariat",
+          "location": "The Divisional Secretariat for the place of the business",
+          "maps_query": "Divisional Secretariat Sri Lanka",
+          "estimated_time": "See the official page",
+          "fee_lkr": "Verify on the official page",
+          "fee_status": "gap",
+          "required_documents": [
+            "The document list at that Divisional Secretariat for a business name"
+          ],
+          "instructions": "Do not start at the Registrar of Companies for a sole-trader name. Do not treat a municipal trade licence as this registration. The fee is not in this file — confirm at the DS counter or notice board.",
+          "appointment_required": false,
+          "appointment_url": null,
+          "working_hours": "See the official page",
+          "trap_ids": [],
+          "fee_source_claims": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "gov.lk directory",
+          "url": "https://www.gov.lk/",
+          "phone": null,
+          "carrier_note": "Find which Divisional Secretariat covers the place of business.",
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": [
+        {
+          "id": "trap-business-wrong-counter",
+          "severity": "high",
+          "title": "Wrong counter wastes the day",
+          "description": "People queue at the Registrar of Companies for a sole-trader name, or at the DS for a private limited company.",
+          "workaround": "If you need a company (Pvt Ltd), stop and use the Registrar of Companies path instead.",
+          "verified_citizens": 0,
+          "department": "Divisional Secretariat"
+        }
+      ]
+    },
+    {
+      "branch_id": "limited-company",
+      "label": "Company — Registrar of Companies",
+      "description": "Private limited or other company types. Not a sole-trader business name at the DS.",
+      "steps": [
+        {
+          "step_number": 1,
+          "title": "Open the Registrar of Companies service",
+          "department": "Department of the Registrar of Companies",
+          "location": "Online — drc.gov.lk",
+          "maps_query": "Registrar of Companies Sri Lanka",
+          "estimated_time": "See the official page",
+          "fee_lkr": "Verify on the official page",
+          "fee_status": "gap",
+          "required_documents": [
+            "The document list on drc.gov.lk for the company type"
+          ],
+          "instructions": "This file does not state a fee. Read the department fee schedule on drc.gov.lk before you pay. A sole-trader business name is registered at the Divisional Secretariat, not here.",
+          "appointment_required": false,
+          "appointment_url": "https://drc.gov.lk",
+          "working_hours": "See the official page",
+          "trap_ids": [],
+          "fee_source_claims": []
+        }
+      ],
+      "contacts": [
+        {
+          "label": "Registrar of Companies",
+          "url": "https://drc.gov.lk",
+          "phone": null,
+          "carrier_note": null,
+          "status": "online",
+          "last_checked": null,
+          "citizen_reports_count": 0
+        }
+      ],
+      "traps": [
+        {
+          "id": "trap-company-not-ds",
+          "severity": "high",
+          "title": "Divisional Secretariat is the wrong counter for a company",
+          "description": "A company registration is with the Registrar of Companies.",
+          "workaround": "If you only need a trading name as a sole trader, use the Divisional Secretariat business-name path instead.",
+          "verified_citizens": 0,
+          "department": "Registrar of Companies"
+        }
+      ]
+    }
+  ],
+  "last_verified": "2026-12-10",
+  "source_urls": [
+    "https://www.gov.lk/",
+    "https://drc.gov.lk"
+  ]
+}
