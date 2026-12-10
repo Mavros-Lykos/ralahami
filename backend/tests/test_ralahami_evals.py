@@ -201,8 +201,20 @@ def test_admin_auth_and_flag_triage():
     assert one.status_code == 200
     assert one.json()["service_id"] == first_id
 
+    created_flag = client.post(
+        "/api/transparency/flags",
+        json={
+            "service_id": "nic-application",
+            "department": "DRP Battaramulla",
+            "issue_type": "dead_phone",
+            "target_value": "011-5226100",
+            "description": "The published office number did not answer.",
+            "reporter_language": "en",
+        },
+    )
+    assert created_flag.status_code == 200
     patch_res = client.patch(
-        "/api/admin/flags/flag-al-mobitel-01",
+        f"/api/admin/flags/{created_flag.json()['flag_id']}",
         json={"status": "promoted_trap"},
         headers=headers,
     )
