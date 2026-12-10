@@ -116,6 +116,24 @@ export async function streamRalahamiChat(
   }
 }
 
+export async function fetchProcessCards(
+  serviceId: string,
+  language: LanguageCode,
+  branchId?: string,
+  query?: string
+) {
+  const qs = new URLSearchParams({ language });
+  if (branchId) qs.set("branch_id", branchId);
+  if (query) qs.set("q", query);
+  const res = await fetch(`${API_BASE}/api/processes/${encodeURIComponent(serviceId)}/cards?${qs}`);
+  if (!res.ok) throw new Error("Could not reload cards");
+  return res.json() as Promise<{
+    intro: string;
+    widgets: unknown[];
+    citations: { title: string; url: string }[];
+  }>;
+}
+
 export async function uploadReceiptToRalahami(
   file: File,
   note: string,
@@ -174,6 +192,24 @@ export async function confirmValidatedGuide(guidanceId: string) {
     { method: "POST" }
   );
   if (!res.ok) throw new Error("Failed to confirm guide");
+  return res.json();
+}
+
+export async function fetchChangeReports(params?: URLSearchParams) {
+  const qs = params?.toString();
+  const res = await fetch(
+    `${API_BASE}/api/feedback/reports${qs ? `?${qs}` : ""}`
+  );
+  if (!res.ok) throw new Error("Failed to load reports");
+  return res.json();
+}
+
+export async function fetchTransparencyFlags(params?: URLSearchParams) {
+  const qs = params?.toString();
+  const res = await fetch(
+    `${API_BASE}/api/transparency/flags${qs ? `?${qs}` : ""}`
+  );
+  if (!res.ok) throw new Error("Failed to load flags");
   return res.json();
 }
 
