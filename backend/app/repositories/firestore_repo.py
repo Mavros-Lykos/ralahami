@@ -19,13 +19,21 @@ logger = logging.getLogger(__name__)
 class FirestoreTransparencyRepository(LocalJsonTransparencyRepository):
     """Persists PII-scrubbed public flags, validated guides & link health to Cloud Firestore."""
 
-    def __init__(self, credentials_path: str, data_dir: str) -> None:
+    def __init__(
+        self,
+        data_dir: str,
+        *,
+        credentials_path: str | None = None,
+        credentials_dict: dict[str, object] | None = None,
+    ) -> None:
+        if not credentials_path and not credentials_dict:
+            raise ValueError("Provide credentials_path or credentials_dict for Firestore.")
         super().__init__(data_dir=data_dir)
         import firebase_admin
         from firebase_admin import credentials, firestore
 
         if not firebase_admin._apps:
-            cred = credentials.Certificate(credentials_path)
+            cred = credentials.Certificate(credentials_dict or credentials_path)
             firebase_admin.initialize_app(cred)
         self._db = firestore.client()
 
