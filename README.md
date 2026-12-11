@@ -22,7 +22,7 @@ The site runs in a phone or computer browser and can be installed from that brow
 **Use the desk**
 
 - [What a reply is](#what-a-reply-is)
-- [Twelve checked journeys](#twelve-checked-journeys)
+- [Checked journeys](#checked-journeys)
 - [Pages](#pages)
 
 **How it is built**
@@ -46,7 +46,7 @@ Every card carries one stamp. The stamp is the difference between a checked file
 
 | Stamp | When you see it | What the desk will not do |
 | --- | --- | --- |
-| **Hand-audited** | The question matches a [checked journey](#twelve-checked-journeys). | Call Gemini, or let a model rewrite the steps. |
+| **Hand-audited** | The question matches a [checked journey](#checked-journeys). | Call Gemini, or let a model rewrite the steps. |
 | **Search-grounded** | There is no checked file, and a Gemini key is set. | Keep a fee or a phone number the cited page did not support. |
 | **Unknown** | There is no file, no key, or the search failed. | Invent a fee, a floor, or a phone number. |
 | **Source conflict** | Two official pages disagree. | Collapse them into one amount. |
@@ -55,7 +55,7 @@ A full reply can also include the journey steps, a sentence to show the clerk, a
 
 [Back to contents](#contents)
 
-## Twelve checked journeys
+## Checked journeys
 
 The facts live in [`backend/app/data/workflows/`](backend/app/data/workflows/). Each link opens that journey's JSON. A new office is a new file. Product code does not special-case one office.
 
@@ -120,7 +120,7 @@ flowchart LR
   person[Person in the browser]
   desk[Next.js desk]
   api[FastAPI]
-  files[Twelve checked JSON files]
+  files[Checked JSON files]
   guard[Mask identity numbers]
   gemini[Gemini API and official pages]
   radar[Radar and moderator desk]
@@ -169,7 +169,7 @@ The follow-up stays on the same office. The desk sends the last `service_id` and
 | [`frontend/src/lib/i18n.tsx`](frontend/src/lib/i18n.tsx) | Sinhala, Tamil, and English copy for the site |
 | [`backend/app/agents/orchestrator.py`](backend/app/agents/orchestrator.py) | Checked file, then one search, then the unknown card |
 | [`backend/app/agents/tools.py`](backend/app/agents/tools.py) | Builds the cards from a workflow file |
-| [`backend/app/data/workflows/`](backend/app/data/workflows/) | The [twelve journeys](#twelve-checked-journeys) |
+| [`backend/app/data/workflows/`](backend/app/data/workflows/) | The [checked journeys](#checked-journeys) |
 | [`backend/app/services/guardrails.py`](backend/app/services/guardrails.py) | Masks NIC, passport, mobile, email, and card numbers |
 | [`backend/app/services/open_world_service.py`](backend/app/services/open_world_service.py) | The single official search and the structured card |
 | [`backend/app/services/model_state.py`](backend/app/services/model_state.py) | Shared cache and model cooldowns |
@@ -180,7 +180,7 @@ The follow-up stays on the same office. The desk sends the last `service_id` and
 
 ## Run it locally
 
-You need Python 3.11 and [Bun](https://bun.sh). A Gemini API key is required only for [search-grounded](#what-a-reply-is) answers and receipt reading. The twelve journeys run without a key.
+You need Python 3.11 and [Bun](https://bun.sh). A Gemini API key is required only for [search-grounded](#what-a-reply-is) answers and receipt reading. The checked journeys run without a key.
 
 **1. Environment file**
 
@@ -226,7 +226,8 @@ Everything the server reads is in [`backend/.env.example`](backend/.env.example)
 | `ADMIN_BOOTSTRAP_USERNAME` | First owner, created only when the operator list is empty. |
 | `ADMIN_BOOTSTRAP_PASSWORD` | Password for that first owner. Change it before any shared run. |
 | `ADMIN_TOKEN` | Extra production gate. It is not the login password. |
-| `FIREBASE_CREDENTIALS_PATH` | Optional. Empty means flags and reports stay in local JSON. |
+| `FIREBASE_CREDENTIALS_PATH` | Optional local path to a Firebase service-account JSON file. |
+| `FIREBASE_CREDENTIALS_JSON` | Optional. Same service-account JSON as an env string, or that JSON base64-encoded. Prefer this on Render instead of uploading a secret file. Empty means flags and reports stay in local JSON. |
 
 Production boot refuses the sample admin token, the sample owner password, and any `http://` origin. The rule is in [`backend/app/config.py`](backend/app/config.py).
 
