@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     model_cooldown_seconds: int = 60
 
     firebase_credentials_path: str = ""
+    firebase_credentials_json: str = ""
     firestore_project_id: str = ""
 
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
