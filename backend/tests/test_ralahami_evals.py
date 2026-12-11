@@ -804,6 +804,7 @@ def test_broken_firestore_is_reported(monkeypatch, tmp_path):
     creds = tmp_path / "firebase.json"
     creds.write_text("{}", encoding="utf-8")
     monkeypatch.setattr(settings, "firebase_credentials_path", str(creds))
+    monkeypatch.setattr(settings, "firebase_credentials_json", "")
 
     class Broken:
         def __init__(self, *args, **kwargs):
@@ -816,6 +817,53 @@ def test_broken_firestore_is_reported(monkeypatch, tmp_path):
         assert repository_factory.repository_status == "json-fallback"
     finally:
         repository_factory.repository_status = previous
+
+
+def test_firebase_credentials_json_env_is_accepted(monkeypatch):
+    import base64
+    import json
+
+    from app.config import settings
+    from app.repositories.factory import (
+        create_transparency_repository,
+        parse_firebase_credentials_json,
+    )
+    from app.repositories import factory as repository_factory
+
+    payload = {
+        "type": "service_account",
+        "project_id": "demo",
+        "private_key_id": "abc",
+        "private_key": "-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----\\n",
+        "client_email": "demo@demo.iam.gserviceaccount.com",
+        "client_id": "1",
+        "token_uri": "https://oauth2.googleapis.com/token",
+    }
+    raw = json.dumps(payload)
+    assert parse_firebase_credentials_json(raw)["client_email"] == payload["client_email"]
+    encoded = base64.b64encode(raw.encode("utf-8")).decode("ascii")
+    assert parse_firebase_credentials_json(encoded)["project_id"] == "demo"
+
+    captured: dict = {}
+
+    class FakeFirestore:
+        def __init__(self, *args, **kwargs):
+            captured.update(kwargs)
+
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: None
+
+    monkeypatch.setattr(settings, "firebase_credentials_path", "")
+    monkeypatch.setattr(settings, "firebase_credentials_json", encoded)
+    monkeypatch.setattr("app.repositories.factory.FirestoreTransparencyRepository", FakeFirestore)
+    previous = repository_factory.repository_status
+    try:
+        create_transparency_repository()
+        assert repository_factory.repository_status == "firestore"
+        assert captured["credentials_dict"]["type"] == "service_account"
+    finally:
+        repository_factory.repository_status = previous
+        monkeypatch.setattr(settings, "firebase_credentials_json", "")
 
 
 def test_gap_fees_have_no_digits_and_conflicts_name_both_sources():
