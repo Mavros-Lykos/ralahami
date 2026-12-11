@@ -19,7 +19,7 @@ Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before you post.
 
 ## What helps
 
-- A correction to one of the [twelve checked journeys](README.md#twelve-checked-journeys), with the official page you read and the date you read it.
+- A correction to one of the [checked journeys](README.md#checked-journeys), with the official page you read and the date you read it.
 - A bug in the desk, the cards, [Radar](README.md#pages), or the moderator screens.
 - A clearer Sinhala, Tamil, or English sentence on a card a citizen will show.
 - A test that stops a wrong office, a guessed fee, or a private number from leaking.
@@ -54,7 +54,7 @@ Use a short branch name that says what the change does. `fix/`, `file/`, and `de
 
 Office facts live in [`backend/app/data/workflows/`](backend/app/data/workflows/). A new service is a new JSON file. Do not special-case one office inside the product code. The matcher is [`backend/app/agents/orchestrator.py`](backend/app/agents/orchestrator.py). The cards are built in [`backend/app/agents/tools.py`](backend/app/agents/tools.py).
 
-- Keep look-alike offices apart. A business name is not a company. EPF is not ETF. A revenue licence is not a driving licence. The split is listed in [Twelve checked journeys](README.md#twelve-checked-journeys).
+- Keep look-alike offices apart. A business name is not a company. EPF is not ETF. A revenue licence is not a driving licence. The split is listed in [Checked journeys](README.md#checked-journeys).
 - A fee that is not verified must not contain a rupee amount.
 - A conflict needs two sources, and the card must show both. The gate is [`tests/test_ship_gates.py`](backend/tests/test_ship_gates.py).
 - The model must not rewrite a checked file. If a test says the catalog answer called a model, the change is not ready.
