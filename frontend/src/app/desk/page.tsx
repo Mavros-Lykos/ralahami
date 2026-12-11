@@ -22,6 +22,12 @@ import {
 } from "@/components/chat/GenerativeThread";
 import { PAGE_PORTRAITS, portraitForState } from "@/lib/ralahami-persona";
 import {
+  clearDeskThread,
+  readDeskThread,
+  writeDeskThread,
+  type DeskTurn,
+} from "@/lib/desk-thread";
+import {
   Camera,
   ExternalLink,
   Globe2,
@@ -33,14 +39,7 @@ import {
   Square,
 } from "lucide-react";
 
-interface ChatTurn {
-  id: string;
-  role: "user" | "ralahami";
-  text: string;
-  widgets: unknown[];
-  citations: { title: string; url: string }[];
-  guardrailNotice?: string;
-}
+type ChatTurn = DeskTurn;
 
 export default function RalahamiHomePage() {
   const { language, t } = useI18n();
@@ -52,6 +51,7 @@ export default function RalahamiHomePage() {
     { step: string; status: string }[]
   >([]);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [threadReady, setThreadReady] = useState(false);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [savedPasses, setSavedPasses] = useState<ReadinessPass[]>([]);
@@ -85,6 +85,27 @@ export default function RalahamiHomePage() {
   const threadRef = useRef<HTMLDivElement | null>(null);
   const pinnedReplyRef = useRef<string | null>(null);
   const userScrolledUpRef = useRef(false);
+
+  useEffect(() => {
+    const saved = readDeskThread();
+    if (saved) {
+      setTurns(saved.turns);
+      officeRef.current = saved.office;
+      setRalahamiState(saved.ralahamiState);
+      setRalahamiCaption(saved.ralahamiCaption);
+    }
+    setThreadReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!threadReady) return;
+    writeDeskThread({
+      turns,
+      office: officeRef.current,
+      ralahamiState,
+      ralahamiCaption,
+    });
+  }, [threadReady, turns, ralahamiState, ralahamiCaption]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -526,7 +547,13 @@ export default function RalahamiHomePage() {
           onClose={() => setShowPassesDrawer(false)}
           onWipeDeviceData={() => {
             localStorage.clear();
+            clearDeskThread();
             setSavedPasses([]);
+            setTurns([]);
+            officeRef.current = {};
+            setThinkingSteps([]);
+            setRalahamiState("idle");
+            setRalahamiCaption(undefined);
           }}
         />
 
@@ -774,6 +801,7 @@ export default function RalahamiHomePage() {
                   setThinkingSteps([]);
                   setRalahamiState("idle");
                   setRalahamiCaption(undefined);
+                  clearDeskThread();
                 }}
                 className="touch-target-sm inline-flex shrink-0 items-center gap-1 rounded-md px-2 hover:bg-[#f1ecdf] hover:text-[#132c26]"
                 aria-label={t.desk.newChat}
